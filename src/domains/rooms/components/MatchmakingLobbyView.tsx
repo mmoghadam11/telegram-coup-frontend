@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import CountdownBurst from "./animation/CountdownBurst";
 import { useCountdown } from "hooks/useCountdown";
 import { readyQuorum } from "../constants/matchmaking";
+import { avatarGradient } from "shared/avatarGradient";
 
 interface Player { id: string; name: string; photoUrl: string | null; connected: boolean; ready?: boolean }
 
@@ -65,7 +66,16 @@ export default function MatchmakingLobbyView({
             <motion.div key={p.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               <Paper variant="outlined" sx={{ p: 1, borderRadius: 3, display: "flex", alignItems: "center", gap: 1.25 }}>
                 <Box sx={{ p: "2px", borderRadius: "50%", border: `2px solid ${color}` }}>
-                  <Avatar src={p.photoUrl || undefined} imgProps={{ referrerPolicy: "no-referrer" }} sx={{ width: 36, height: 36 }}>{p.name?.[0]}</Avatar>
+                  <Avatar src={p.photoUrl || undefined} imgProps={{ referrerPolicy: "no-referrer" }}
+                    sx={{
+                      width: 36, height: 36,
+                      ...(!p.photoUrl && {
+                        background: avatarGradient(p.id),
+                        color: "#fff",
+                        fontWeight: 700
+                      }),
+                    }}>
+                    {p.name?.[0]}</Avatar>
                 </Box>
                 <Typography sx={{ flex: 1 }} noWrap>{p.name}{p.id === myUserId ? " (شما)" : ""}</Typography>
                 {!p.connected

@@ -2,6 +2,7 @@ import React from "react";
 import { Alert, Avatar, Box, CircularProgress, Paper, Stack, Typography } from "@mui/material";
 import { motion } from "motion/react";
 import type { PublicGameState } from "hooks/useRoomSocket";
+import { avatarGradient } from "shared/avatarGradient";
 
 const CARD_BACK = "/assets/images/cards/minimal/card-back.webp";
 const RING = 170;
@@ -50,7 +51,14 @@ const backStyle = {
 function AvatarRing({ src, name, size }: { src?: string | null; name: string; size: number }) {
   return (
     <Box sx={{ p: "2px", borderRadius: "50%", background: "linear-gradient(135deg,#fff6b0,#e0a52f,#fff6b0)", display: "inline-flex" }}>
-      <Avatar src={src || undefined} alt={name} imgProps={{ referrerPolicy: "no-referrer" }} sx={{ width: size, height: size }}>
+      <Avatar src={src || undefined} alt={name} imgProps={{ referrerPolicy: "no-referrer" }} sx={{
+        width: size, height: size,
+        ...(!src && {
+          background: avatarGradient(name), // اگر id ندارید، از name استفاده کنید: avatarGradient(name)
+          color: "#fff",
+          fontWeight: 700
+        }),
+      }}>
         {name?.[0]}
       </Avatar>
     </Box>

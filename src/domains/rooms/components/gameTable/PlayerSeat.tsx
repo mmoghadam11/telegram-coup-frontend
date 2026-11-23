@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import CoinStack from "./CoinStack";
 import { useAssets } from "context/AssetPreloadContext";
 import { CARD_BACK_PATH, cardImagePath, SkinSelection } from "shared/cardSkins";
+import { avatarGradient } from "shared/avatarGradient";
 
 // const ROLE_IMAGES: Record<string, string> = {
 //   duke: "/assets/images/cards/minimal/duke.webp",
@@ -60,8 +61,8 @@ function AvatarBubble({
             background: isCurrentTurn
               ? "linear-gradient(135deg, #fff6b0, #e0a52f, #fff6b0)"
               : isMe
-              ? "linear-gradient(135deg, #ffe9a3, #b98524)"
-              : "rgba(255,255,255,.22)",
+                ? "linear-gradient(135deg, #ffe9a3, #b98524)"
+                : "rgba(255,255,255,.22)",
             display: "inline-flex",
           }}
         >
@@ -78,6 +79,9 @@ function AvatarBubble({
               borderColor: "background.paper",
               fontSize: { xs: 14, sm: 17 },
               fontWeight: 500,
+              ...(!player.photo_url && {
+                background: avatarGradient(player.id), // یا player.id بسته به ساختار پروژه
+              }),
             }}
           >
             {avatarLetter}
@@ -189,8 +193,8 @@ function NameBadge({ player, isMe, isCurrentTurn }: { player: GameTablePlayer; i
         borderColor: isCurrentTurn
           ? "rgba(255,193,7,.8)"
           : isMe
-          ? "rgba(255,193,7,.55)"
-          : "rgba(255,255,255,.12)",
+            ? "rgba(255,193,7,.55)"
+            : "rgba(255,255,255,.12)",
         boxShadow: isCurrentTurn ? "0 0 10px rgba(255,193,7,.25)" : "none",
         maxWidth: "100%",
       }}

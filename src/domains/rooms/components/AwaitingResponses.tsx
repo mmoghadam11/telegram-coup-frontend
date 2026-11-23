@@ -2,6 +2,7 @@ import React from "react";
 import { Box, Stack, Avatar, Typography, CircularProgress } from "@mui/material";
 import { motion } from "motion/react";
 import CheckIcon from "@mui/icons-material/Check";
+import { avatarGradient } from "shared/avatarGradient";
 
 interface PlayerInfo {
   id: string;
@@ -51,6 +52,12 @@ export default function AwaitingResponses({ players, respondedIds }: Props) {
                     width: 26, height: 26, fontSize: 12,
                     border: "2px solid", borderColor: hasResponded ? "success.main" : "background.paper",
                     opacity: hasResponded ? 1 : 0.85,
+                    // ✅ استایل شرطی
+                    ...(!p.photoUrl && {
+                      background: avatarGradient(p.id),
+                      color: "#fff",
+                      fontWeight: 700
+                    }),
                   }}
                 >
                   {p.name?.[0]}
