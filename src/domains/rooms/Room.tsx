@@ -59,7 +59,7 @@ const ACTIONS_NEEDING_TARGET = ["coup", "assassinate", "steal", "contessa_other"
 
 const ACTION_LABELS: Record<string, string> = {
   income: "درآمد", foreign_aid: "کمک خارجی", coup: "کودتا",
-  tax: "مالیات (بزرگ‌زاده)", assassinate: "ترور (قاتل)", steal: "دزدی (فرمانده)",
+  tax: "مالیات (بزرگ‌زاده)", assassinate: "ترور (قاتل)", steal: "باجگیری (فرمانده)",
   exchange: "تعویض (سفیر)", contessa_self: "تعویض کارت خودم (بازرس)",
   contessa_other: "اجبار به تعویض (بازرس)",
   anarchist_attack: "حمله‌ی آنارشیست", // این خط اضافه شد
@@ -410,6 +410,7 @@ export default function Room() {
       {showGameOverPanel && (
         <GameOverPannel
           winnerName={gameState.players.find((p) => p.id === gameState.winnerId)?.name}
+          winnerId={gameState.winnerId??""}
           players={gameState.players.map((p) => ({ id: p.id, name: p.name, stats: p.stats }))}
           isCreator={gameState.creatorId === myUserId}
           // isMatchmaking={gameState.origin === "matchmaking"}
