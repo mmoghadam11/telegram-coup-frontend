@@ -133,6 +133,20 @@ interface PrivateState {
   duelPick?: string | null;
 }
 
+// یک حباب واکنش که الان روی صفحه است
+export interface ReactionBubble {
+  key: string
+  playerId: number
+  name: string
+  emojiId: string
+  glyph: string
+  text: string
+  mature: boolean
+}
+
+const MAX_VISIBLE_BUBBLES = 3
+const BUBBLE_LIFETIME_MS = 3600
+
 export function useRoomSocket(roomId?: string) {
   const Auth = useAuth();
   const wsRef = useRef<WebSocket | null>(null);
@@ -145,6 +159,7 @@ export function useRoomSocket(roomId?: string) {
   const [privateState, setPrivateState] = useState<PrivateState | null>(null);
   // const [proofEvent, setProofEvent] = useState<ProofEvent | null>(null);
   // const [revealResultEvent, setRevealResultEvent] = useState<RevealResultEvent | null>(null);
+  const [reactions, setReactions] = useState<ReactionBubble[]>([]);
 
   const connect = useCallback(() => {
     if (!roomId || !Auth?.token) return;
@@ -193,6 +208,24 @@ export function useRoomSocket(roomId?: string) {
 
       if (data.type === "private") {
         setPrivateState(data.private);
+      }
+      if (data.type === "reaction") {
+        const bubbleKey = `${Date.now()}-${Math.random()}`;
+        const newBubble: ReactionBubble = {
+          key: bubbleKey,
+          playerId: data.playerId,
+          name: data.name,
+          emojiId: data.emojiId,
+          glyph: data.glyph,
+          text: data.text,
+          mature: !!data.mature,
+        };
+        // حداکثر سه حباب هم‌زمان؛ قدیمی‌ترها کنار می‌روند
+        setReactions((previousBubbles) => [...previousBubbles, newBubble].slice(-MAX_VISIBLE_BUBBLES));
+        setTimeout(
+          () => setReactions((previousBubbles) => previousBubbles.filter((bubbleItem) => bubbleItem.key !== bubbleKey)),
+          BUBBLE_LIFETIME_MS,
+        );
       }
       // if (data.type === "proof_result") {
       //   setProofEvent(data.result);
@@ -301,6 +334,7 @@ export function useRoomSocket(roomId?: string) {
   const sendDuelPick = useCallback((role: string) => send({ type: "duel_pick", role }), [send]);
 
   const setReady = useCallback((ready: boolean) => send({ type: "set_ready", ready }), [send]);
+  const sendReaction = useCallback((emojiId: string) => send({ type: "reaction", emojiId }), [send]);
 
   return {
     connected,
@@ -311,6 +345,8 @@ export function useRoomSocket(roomId?: string) {
     // clearProofEvent,
     // revealResultEvent,
     // clearRevealResultEvent,
+    reactions,
+    sendReaction,
     setReady,
     sendProveCard,
     startGame,
