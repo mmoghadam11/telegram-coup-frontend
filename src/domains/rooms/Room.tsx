@@ -84,11 +84,11 @@ export default function Room() {
   const {
     // proofEvent, clearProofEvent,
     // revealResultEvent, clearRevealResultEvent,
-    connected, loaded, gameState, privateState, mmLeave, fold, setReady,reactions, sendReaction,
+    connected, loaded, gameState, privateState, mmLeave, fold, setReady, reactions, sendReaction,
     sendProveCard, anarchistRespond, anarchistBlockRespond, anarchistPass, anarchistNeutralize,
     startGame, sendChat, sendAction, respond, blockAction, respondToBlock, revealCard, restartGame, leaveRoom, leaveTable, closeRoom, forceReset, sendContessaSelect, sendExchangeSelect, respondToRestartVote, sendDuelPick,
   } = useRoomSocket(roomId);
-    const { preferences: reactionPreferences, updatePreferences: updateReactionPreferences } = useReactionPreferences();
+  const { preferences: reactionPreferences, updatePreferences: updateReactionPreferences } = useReactionPreferences();
 
   const { ensureAssets } = useAssets();
   const skinsKey = (gameState?.players ?? []).map((p) => JSON.stringify(p.skins ?? {})).join("|");
@@ -152,7 +152,7 @@ export default function Room() {
     snackbar("از میز خارج شدید", "info");
     navigate("/");
   }, [amIn, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
-  
+
   if (!connected || !loaded || !gameState) {
     return (
       <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", height: "60vh" }}>
@@ -414,7 +414,7 @@ export default function Room() {
       {showGameOverPanel && (
         <GameOverPannel
           winnerName={gameState.players.find((p) => p.id === gameState.winnerId)?.name}
-          winnerId={gameState.winnerId??""}
+          winnerId={gameState.winnerId ?? ""}
           players={gameState.players.map((p) => ({ id: p.id, name: p.name, stats: p.stats }))}
           isCreator={gameState.creatorId === myUserId}
           // isMatchmaking={gameState.origin === "matchmaking"}
@@ -785,7 +785,7 @@ export default function Room() {
           navigate("/");
         }}
       />
-      \      {/* واکنش‌ها: fixed و بالاتر از دیالوگ‌ها، پس وسط همه‌ی مراحل کار می‌کنند */}
+      {/* واکنش‌ها: fixed و بالاتر از دیالوگ‌ها، پس وسط همه‌ی مراحل کار می‌کنند */}
       <ReactionLayer reactions={reactions} myUserId={myUserId} preferences={reactionPreferences} />
       <ReactionBar onSend={sendReaction} preferences={reactionPreferences} onPreferencesChange={updateReactionPreferences} />
     </Container>
