@@ -29,6 +29,8 @@ import ParallaxBackdrop from "./ParallaxBackdrop";
 import SkinsEntryCard from "./SkinsEntryCard";
 import RibbonBanner from "components/RibbonBanner";
 import TutorialEntryCard from "./TutorialEntryCard";
+import ReactionsCard from "./ReactionsCard";
+import ReactionsEntryCard from "./ReactionsCard";
 
 interface CarouselItem {
   id: number;
@@ -189,17 +191,24 @@ function Welcome() {
           <Grid container item md={11} xs={11} justifyContent={"space-between"}>
             {/* ✅ بخش کارت‌های کوچک (اسکین + آموزش) */}
             <Grid container item md={11} xs={12} p={{ xs: 1, md: 4 }} spacing={3} alignItems="center">
-              <Grid item xs={6}>
+              <Grid item xs={4}>
                 <Parallax y={skinsY}>
                   <Reveal delay={0.3}>
                     <SkinsEntryCard />
                   </Reveal>
                 </Parallax>
               </Grid>
-              <Grid item xs={6}>
+              <Grid item xs={4}>
                 <Parallax y={skinsY}> {/* از همون y استفاده میکنیم تا هماهنگ باشن */}
                   <Reveal delay={0.3}>
                     <TutorialEntryCard tutorialDone={tutorialDone} reduce={reduce} />
+                  </Reveal>
+                </Parallax>
+              </Grid>
+              <Grid item xs={4}>
+                <Parallax y={skinsY}> {/* از همون y استفاده میکنیم تا هماهنگ باشن */}
+                  <Reveal delay={0.3}>
+                    <ReactionsEntryCard /> 
                   </Reveal>
                 </Parallax>
               </Grid>

@@ -15,6 +15,7 @@ import Leaderboard from "domains/leaderboard/Leaderboard";
 import Skins from "domains/skins/Skins";
 import { useStartParamEntry } from "hooks/useStartParamEntry";
 import Tutorial from "domains/tutorial/Tutorial";
+import PlayerReactionsPage from "domains/reactions/PlayerReactionsPage";
 
 
 const AppRoutes: React.FC = () => {
@@ -50,6 +51,7 @@ const AppRoutes: React.FC = () => {
     { url: "leaderboard", access: ["player", "admin"], component: <Leaderboard /> },
     { url: "skins", access: ["player", "admin"], component: <Skins /> },
     { url: "tutorial", access: ["player", "admin"], component: <Tutorial /> },
+    { url: "reactions", access: ["player", "admin"], component: <PlayerReactionsPage /> },
   ];
   return (
     <Routes>
