@@ -11,6 +11,7 @@ import { useAuth } from "hooks/useAuth";
 import TavanaDataGrid from "components/dataGrid/TavanaDataGrid";
 import { PAGINATION_DEFAULT_VALUE } from "shared/paginationValue";
 import { Send } from "@mui/icons-material";
+import ReactionsAdminTab from "./pages/ReactionsAdminTab";
 
 export default function AdminPage() {
   const [tab, setTab] = useState(0);
@@ -21,9 +22,11 @@ export default function AdminPage() {
       <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
         <Tab label="کاربران" />
         <Tab label="روم‌ها" />
+        <Tab label="واکنش‌ها" />
       </Tabs>
       {tab === 0 && <UsersGrid />}
       {tab === 1 && <RoomsGrid />}
+      {tab === 2 && <ReactionsAdminTab />}
     </Container>
   );
 }
