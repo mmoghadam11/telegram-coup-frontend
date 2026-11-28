@@ -34,7 +34,7 @@ export default function Tutorial() {
 
   return (
     <Container maxWidth="sm" sx={{ py: 2 }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center">
+      <Stack direction="row" justifyContent="space-between" textAlign={"center"} alignItems="center">
         <Typography variant="caption" color="text.secondary">مرحله {toFa(i + 1)} از {toFa(STEPS.length)} · حدود ۳ دقیقه</Typography>
         {/* <Button size="small" onClick={finish}>رد کردن</Button> */}
         <BackButton onBack={finish} />

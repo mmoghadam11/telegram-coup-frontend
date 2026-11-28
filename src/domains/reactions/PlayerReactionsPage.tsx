@@ -85,12 +85,12 @@ export default function PlayerReactionsPage() {
 
     return (
         <Box sx={{ p: 2, maxWidth: 520, mx: 'auto' }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+            <Stack direction="row" justifyContent="space-between" textAlign={"center"} alignItems="center" sx={{ mb: 1 }}>
                 <Typography variant="h6">واکنش‌های من</Typography>
                 <Typography variant="body2" color="text.secondary" aria-live="polite">
                     {selection.length} از {data.max}
                     {isSaving ? ' · در حال ذخیره…' : justSaved ? ' · ذخیره شد ✓' : ''}
-                    <BackButton onBack={() => navigate(-1)} />
+                    <BackButton onBack={() => navigate("/welcome")} />
                 </Typography>
             </Stack>
 
