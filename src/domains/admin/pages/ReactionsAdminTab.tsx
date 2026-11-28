@@ -45,7 +45,7 @@ export default function ReactionsAdminTab() {
     const { data, status, refetch } = useQuery<any, any, AdminReactionsResponse>({
         queryKey: [`admin/reactions`],
         queryFn: Auth?.getRequest,
-        select: (res: any) => res.data,
+        select: (res: any) => res?.data ?? res,
     } as any)
 
     const [searchText, setSearchText] = useState('')

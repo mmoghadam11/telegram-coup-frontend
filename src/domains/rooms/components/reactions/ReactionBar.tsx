@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Box, Button, ClickAwayListener, Fab, FormControlLabel, Paper, Stack, Switch, Typography } from '@mui/material'
 import { useAuth } from 'hooks/useAuth'
 import type { ReactionPreferences } from 'hooks/useReactionPreferences'
-import type { PlayerReactionsResponse } from 'domains/reactions/reactionTypes'   // ← مسیر واقعی reactionTypes خودت
+import type { PlayerReactionsResponse } from 'domains/reactions/reactionTypes'
 
 const SEND_COOLDOWN_MS = 2600   // کمی بیشتر از فاصله‌ی ۲٫۵ ثانیه‌ی سرور
+const REACTION_Z_INDEX = 9000   // بالاتر از دیالوگ‌های MUI (۱۳۰۰) و overlayهای سفارشی
 
 interface Props {
   onSend: (emojiId: string) => void
@@ -18,7 +20,7 @@ export default function ReactionBar({ onSend, preferences, onPreferencesChange }
   const { data } = useQuery<any, any, PlayerReactionsResponse>({
     queryKey: [`reactions`],
     queryFn: Auth?.getRequest,
-    select: (res: any) => res.data,
+    select: (res: any) => res?.data ?? res,   // سرور بدنه را بدون پوشش data می‌فرستد
   } as any)
 
   const [open, setOpen] = useState(false)
@@ -42,9 +44,10 @@ export default function ReactionBar({ onSend, preferences, onPreferencesChange }
     cooldownTimerRef.current = window.setTimeout(() => setCoolingDown(false), SEND_COOLDOWN_MS)
   }
 
-  return (
+  // portal: مستقیم در body، تا بالاتر از هر دیالوگی بماند
+  return createPortal(
     <ClickAwayListener onClickAway={() => setOpen(false)}>
-      <Box sx={{ position: 'fixed', bottom: 16, insetInlineStart: 16, zIndex: 1600 }}>
+      <Box sx={{ position: 'fixed', bottom: 16, insetInlineStart: 16, zIndex: REACTION_Z_INDEX }}>
         {open && (
           <Paper elevation={6} sx={{ position: 'absolute', bottom: 56, insetInlineStart: 0, p: 1.5, width: 232, borderRadius: 3 }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 0.5, mb: 1 }}>
@@ -77,6 +80,7 @@ export default function ReactionBar({ onSend, preferences, onPreferencesChange }
           <span style={{ fontSize: 20 }}>💬</span>
         </Fab>
       </Box>
-    </ClickAwayListener>
+    </ClickAwayListener>,
+    document.body,
   )
 }

@@ -1,7 +1,11 @@
+import { createPortal } from 'react-dom'
 import { Box, Typography } from '@mui/material'
 import { keyframes } from '@mui/material/styles'
 import type { ReactionBubble } from 'hooks/useRoomSocket'
 import type { ReactionPreferences } from 'hooks/useReactionPreferences'
+
+// بالاتر از دیالوگ‌های MUI (۱۳۰۰) و overlayهای سفارشی
+const REACTION_Z_INDEX = 9000
 
 // ظاهر شدن سریع، ماندن، و محو شدن در انتها (مجموعاً ۳٫۶ ثانیه، هم‌زمان با حذف از state)
 const bubbleLifeAnimation = keyframes`
@@ -22,10 +26,11 @@ export default function ReactionLayer({ reactions, myUserId, preferences }: Prop
   const visibleBubbles = reactions.filter((bubbleItem) => !(preferences.hideMature && bubbleItem.mature))
   if (!visibleBubbles.length) return null
 
-  return (
+  // portal: مستقیم در body، تا stacking contextهای والد جلویش را نگیرند
+  return createPortal(
     <Box
       sx={{
-        position: 'fixed', top: 8, left: 0, right: 0, zIndex: 1600, pointerEvents: 'none',
+        position: 'fixed', top: 8, left: 0, right: 0, zIndex: REACTION_Z_INDEX, pointerEvents: 'none',
         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75,
       }}
     >
@@ -52,6 +57,7 @@ export default function ReactionLayer({ reactions, myUserId, preferences }: Prop
           </Box>
         )
       })}
-    </Box>
+    </Box>,
+    document.body,
   )
 }

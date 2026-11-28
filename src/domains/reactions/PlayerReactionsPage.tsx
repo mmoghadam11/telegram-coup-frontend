@@ -20,7 +20,7 @@ export default function PlayerReactionsPage() {
     const { data, status, refetch } = useQuery<any, any, PlayerReactionsResponse>({
         queryKey: [`reactions`],
         queryFn: Auth?.getRequest,
-        select: (res: any) => res.data,
+        select: (res: any) => res?.data ?? res,
     } as any)
 
     const [selection, setSelection] = useState<string[]>([])
