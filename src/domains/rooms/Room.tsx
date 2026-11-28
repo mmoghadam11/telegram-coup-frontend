@@ -48,6 +48,9 @@ import { selectedImagePaths } from "shared/cardSkins";
 import DuelDialog from "./components/DuelDialog";
 import PhaseTimer from "./components/animation/PhaseTimer";
 import CircleTimer from "./components/animation/CircleTimer";
+import { useReactionPreferences } from "hooks/useReactionPreferences";
+import ReactionLayer from "./components/reactions/ReactionLayer";
+import ReactionBar from "./components/reactions/ReactionBar";
 
 
 const ROLE_LABELS_FA: Record<string, string> = {
@@ -81,10 +84,11 @@ export default function Room() {
   const {
     // proofEvent, clearProofEvent,
     // revealResultEvent, clearRevealResultEvent,
-    connected, loaded, gameState, privateState, mmLeave, fold, setReady,
+    connected, loaded, gameState, privateState, mmLeave, fold, setReady,reactions, sendReaction,
     sendProveCard, anarchistRespond, anarchistBlockRespond, anarchistPass, anarchistNeutralize,
     startGame, sendChat, sendAction, respond, blockAction, respondToBlock, revealCard, restartGame, leaveRoom, leaveTable, closeRoom, forceReset, sendContessaSelect, sendExchangeSelect, respondToRestartVote, sendDuelPick,
   } = useRoomSocket(roomId);
+    const { preferences: reactionPreferences, updatePreferences: updateReactionPreferences } = useReactionPreferences();
 
   const { ensureAssets } = useAssets();
   const skinsKey = (gameState?.players ?? []).map((p) => JSON.stringify(p.skins ?? {})).join("|");
@@ -781,6 +785,9 @@ export default function Room() {
           navigate("/");
         }}
       />
+      \      {/* واکنش‌ها: fixed و بالاتر از دیالوگ‌ها، پس وسط همه‌ی مراحل کار می‌کنند */}
+      <ReactionLayer reactions={reactions} myUserId={myUserId} preferences={reactionPreferences} />
+      <ReactionBar onSend={sendReaction} preferences={reactionPreferences} onPreferencesChange={updateReactionPreferences} />
     </Container>
   );
 }
