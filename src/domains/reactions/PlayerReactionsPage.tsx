@@ -7,12 +7,15 @@ import LockIcon from '@mui/icons-material/Lock'
 import type { PlayerReactionItem, PlayerReactionsResponse } from './reactionTypes'
 import { useSnackbar } from 'hooks/useSnackbar'
 import { useAuth } from 'hooks/useAuth'
+import BackButton from 'components/buttons/BackButton'
+import { useNavigate } from 'react-router-dom'
 
 const AUTO_SAVE_DELAY_MS = 600
 
 export default function PlayerReactionsPage() {
     const Auth = useAuth()
     const snackbar = useSnackbar()
+    const navigate = useNavigate()
     const { mutate: saveSelectionRequest, isLoading: isSaving } = useMutation({
         mutationFn: Auth?.serverCall,
     } as any)
@@ -87,6 +90,7 @@ export default function PlayerReactionsPage() {
                 <Typography variant="body2" color="text.secondary" aria-live="polite">
                     {selection.length} از {data.max}
                     {isSaving ? ' · در حال ذخیره…' : justSaved ? ' · ذخیره شد ✓' : ''}
+                    <BackButton onBack={() => navigate(-1)} />
                 </Typography>
             </Stack>
 

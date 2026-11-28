@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import DemoTable from "./DemoTable";
 import { AnarchistStep, BasicStep, CategoryStep, ClaimStep, DoubleLossStep, GoalStep, OverviewStep } from "./TutorialSteps";
 import { toFa } from "./tutorialData";
+import BackButton from "components/buttons/BackButton";
 
 const STEPS = [
   { key: "goal", el: <GoalStep /> },
@@ -35,7 +36,8 @@ export default function Tutorial() {
     <Container maxWidth="sm" sx={{ py: 2 }}>
       <Stack direction="row" justifyContent="space-between" alignItems="center">
         <Typography variant="caption" color="text.secondary">مرحله {toFa(i + 1)} از {toFa(STEPS.length)} · حدود ۳ دقیقه</Typography>
-        <Button size="small" onClick={finish}>رد کردن</Button>
+        {/* <Button size="small" onClick={finish}>رد کردن</Button> */}
+        <BackButton onBack={finish} />
       </Stack>
 
       {/* نوار مراحل؛ لمس‌پذیر */}
