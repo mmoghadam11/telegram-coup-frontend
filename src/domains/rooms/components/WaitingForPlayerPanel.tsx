@@ -48,9 +48,9 @@ const backStyle = {
   boxShadow: "0 2px 5px rgba(0,0,0,.5)",
 };
 
-function AvatarRing({ src, name, size }: { src?: string | null; name: string; size: number }) {
+function AvatarRing({ src, name, size, color }: { src?: string | null; name: string; size: number; color?: string | null }) {
   return (
-    <Box sx={{ p: "2px", borderRadius: "50%", background: "linear-gradient(135deg,#fff6b0,#e0a52f,#fff6b0)", display: "inline-flex" }}>
+    <Box sx={{ p: "3px", borderRadius: "50%", background: color ?? "linear-gradient(135deg,#fff6b0,#e0a52f,#fff6b0)", display: "inline-flex" }}>
       <Avatar src={src || undefined} alt={name} imgProps={{ referrerPolicy: "no-referrer" }} sx={{
         width: size, height: size,
         ...(!src && {
@@ -115,7 +115,7 @@ export default function WaitingForPlayerPanel({ gameState, myUserId, animated }:
                   ))}
                 </motion.div>
                 <Box sx={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)" }}>
-                  <AvatarRing src={target.photoUrl} name={target.name} size={52} />
+                  <AvatarRing src={target.photoUrl} name={target.name} size={52} color={target.color}/>
                 </Box>
               </Box>
               <Typography variant="body2" textAlign="center">{text}</Typography>
@@ -123,7 +123,7 @@ export default function WaitingForPlayerPanel({ gameState, myUserId, animated }:
           ) : (
             <Stack direction="row" alignItems="center" spacing={1.5}>
               <motion.div animate={{ scale: [1, 1.08, 1] }} transition={{ duration: 1.4, repeat: Infinity }}>
-                <AvatarRing src={target.photoUrl} name={target.name} size={36} />
+                <AvatarRing src={target.photoUrl} name={target.name} size={36} color={target.color}/>
               </motion.div>
               <Typography variant="body2">{text}</Typography>
             </Stack>

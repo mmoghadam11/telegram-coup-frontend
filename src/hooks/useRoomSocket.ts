@@ -27,6 +27,7 @@ interface PublicPlayer {
   stats: PlayerStats;
   skins: Record<string, string>
   ready: boolean
+  color: string | null
 }
 
 interface RestartVoteState {
@@ -142,6 +143,7 @@ export interface ReactionBubble {
   glyph: string
   text: string
   mature: boolean
+  color: string | null
 }
 
 const MAX_VISIBLE_BUBBLES = 3
@@ -215,6 +217,7 @@ export function useRoomSocket(roomId?: string) {
           key: bubbleKey,
           playerId: data.playerId,
           name: data.name,
+          color: data.color ?? null,
           emojiId: data.emojiId,
           glyph: data.glyph,
           text: data.text,
@@ -334,7 +337,10 @@ export function useRoomSocket(roomId?: string) {
   const sendDuelPick = useCallback((role: string) => send({ type: "duel_pick", role }), [send]);
 
   const setReady = useCallback((ready: boolean) => send({ type: "set_ready", ready }), [send]);
-  const sendReaction = useCallback((emojiId: string) => send({ type: "reaction", emojiId }), [send]);
+  const sendReaction = useCallback(
+    (emojiId: string, commentIndex: number) => send({ type: "reaction", emojiId, commentIndex }),
+    [send]
+  );
 
   return {
     connected,

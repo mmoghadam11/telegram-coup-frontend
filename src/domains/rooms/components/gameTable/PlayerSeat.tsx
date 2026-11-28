@@ -25,6 +25,7 @@ export interface GameTablePlayer {
   isAlive: boolean;
   photo_url?: string | null;
   skins?: SkinSelection;
+  color?: string | null;
 }
 
 interface PlayerSeatProps {
@@ -57,12 +58,15 @@ function AvatarBubble({
         <Box
           sx={{
             borderRadius: "50%",
-            p: "2px",
-            background: isCurrentTurn
-              ? "linear-gradient(135deg, #fff6b0, #e0a52f, #fff6b0)"
-              : isMe
-                ? "linear-gradient(135deg, #ffe9a3, #b98524)"
-                : "rgba(255,255,255,.22)",
+            p: "3px",
+            background: player.color
+              ? player.color
+              : isCurrentTurn
+                ? "linear-gradient(135deg, #fff6b0, #e0a52f, #fff6b0)"
+                : isMe
+                  ? "linear-gradient(135deg, #ffe9a3, #b98524)"
+                  : "rgba(255,255,255,.22)",
+            boxShadow: isCurrentTurn && player.color ? `0 0 10px 1px ${player.color}` : "none",
             display: "inline-flex",
           }}
         >
