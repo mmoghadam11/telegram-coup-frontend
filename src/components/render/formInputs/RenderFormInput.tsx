@@ -21,6 +21,7 @@ import React, { forwardRef } from "react";
 import { IRenderFormInput, TOption } from "types/render";
 import CustomDatePicker from "../datePicker/CustomDatePicker";
 import PasswordInput from "./PasswordInput";
+import StringListInput from "./StringListInput";
 import DatePicker from "react-multi-date-picker";
 // import SelectCity from "./SelectCity.bak-tsx";
 // import SelectLocation from "./SelectLocation";
@@ -422,6 +423,21 @@ const RenderFormInput: React.FC<IRenderFormInput> = forwardRef((props, ref) => {
           </Box>
         )}
       </Box>
+    );
+  }
+
+  // فهرست جمله‌ها (آرایه‌ی رشته با chip و دکمه‌ی +)؛ مقدار فرم یک string[] است
+  if (props.inputType === "stringList") {
+    return (
+      <StringListInput
+        label={label}
+        value={controllerField?.value ?? []}
+        onChange={controllerField.onChange}
+        maxItems={elementProps?.maxItems}
+        maxLength={elementProps?.maxLength}
+        placeholder={elementProps?.placeholder}
+        error={errors?.[name]?.message}
+      />
     );
   }
 

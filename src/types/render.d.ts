@@ -1,7 +1,7 @@
 import { AutocompleteProps, CheckboxProps, GridProps, MenuItemProps, SelectProps, TextFieldProps } from "@mui/material";
 import { QueryStatus } from "@tanstack/react-query";
 
-type TInputTypes = "text" | "autocomplete" | "checkbox" | "select" | "date" | "password" | "city";
+type TInputTypes = "text" | "autocomplete" | "checkbox" | "select" | "date" | "password" | "city" | "stringList";
 
 interface IBaseInput<TInputTypes> {
   inputType: TInputTypes;
@@ -36,8 +36,12 @@ interface IDate extends IBaseInput<"date"> {
 interface ICitySelect extends IBaseInput<"city"> {
   elementProps?: CheckboxProps;
 }
+// فهرست جمله‌ها (string[]) با chip و دکمه‌ی +
+interface IStringList extends IBaseInput<"stringList"> {
+  elementProps?: { maxItems?: number; maxLength?: number; placeholder?: string };
+}
 
-export type IRenderInput = IText | ISelect | IAutocomplete | ICheckbox | IDate | ICitySelect | IBoolean;
+export type IRenderInput = IText | ISelect | IAutocomplete | ICheckbox | IDate | ICitySelect | IBoolean | IStringList;
 
 export type IRenderFormInput = IRenderInput & {
   errors: any;
