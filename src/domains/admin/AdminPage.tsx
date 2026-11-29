@@ -12,6 +12,7 @@ import TavanaDataGrid from "components/dataGrid/TavanaDataGrid";
 import { PAGINATION_DEFAULT_VALUE } from "shared/paginationValue";
 import { Send } from "@mui/icons-material";
 import ReactionsAdminTab from "./pages/ReactionsAdminTab";
+import BotCommentsAdminTab from "./pages/bot/BotCommentsAdminTab";
 
 export default function AdminPage() {
   const [tab, setTab] = useState(0);
@@ -23,10 +24,12 @@ export default function AdminPage() {
         <Tab label="کاربران" />
         <Tab label="روم‌ها" />
         <Tab label="واکنش‌ها" />
+        <Tab label="کامنت ربات‌ها" />
       </Tabs>
       {tab === 0 && <UsersGrid />}
       {tab === 1 && <RoomsGrid />}
       {tab === 2 && <ReactionsAdminTab />}
+      {tab === 3 && <BotCommentsAdminTab />}
     </Container>
   );
 }

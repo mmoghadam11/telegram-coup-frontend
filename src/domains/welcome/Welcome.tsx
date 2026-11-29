@@ -29,7 +29,6 @@ import ParallaxBackdrop from "./ParallaxBackdrop";
 import SkinsEntryCard from "./SkinsEntryCard";
 import RibbonBanner from "components/RibbonBanner";
 import TutorialEntryCard from "./TutorialEntryCard";
-import ReactionsCard from "./ReactionsCard";
 import ReactionsEntryCard from "./ReactionsCard";
 
 interface CarouselItem {
