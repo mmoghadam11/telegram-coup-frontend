@@ -6,15 +6,6 @@ import { useAssets } from "context/AssetPreloadContext";
 import { CARD_BACK_PATH, cardImagePath, SkinSelection } from "shared/cardSkins";
 import { avatarGradient } from "shared/avatarGradient";
 
-// const ROLE_IMAGES: Record<string, string> = {
-//   duke: "/assets/images/cards/minimal/duke.webp",
-//   captain: "/assets/images/cards/minimal/captain.webp",
-//   ambassador: "/assets/images/cards/minimal/ambassador.webp",
-//   princess: "/assets/images/cards/minimal/princess.webp",
-//   assassin: "/assets/images/cards/minimal/assassin.webp",
-//   contessa: "/assets/images/cards/minimal/contessa.webp",
-// };
-
 export interface GameTablePlayer {
   id: string;
   name: string;
@@ -46,27 +37,49 @@ function AvatarBubble({
   isCurrentTurn: boolean;
 }) {
   const avatarLetter = player.name?.charAt(0) || "?";
+  const showTurnSpinner = isCurrentTurn && player.isAlive;
+  const accentColor = player.color || "#ffd54f";
+
   return (
     <Box sx={{ position: "relative", lineHeight: 0, flexShrink: 0, zIndex: 2 }}>
-      <motion.div
-        animate={isCurrentTurn ? { scale: [1, 1.045, 1] } : { scale: 1 }}
-        transition={
-          isCurrentTurn ? { duration: 1.6, repeat: Infinity, ease: "easeInOut" } : { duration: 0.2 }
-        }
-        style={{ borderRadius: "50%", display: "inline-block" }}
+      <Box
+        sx={{
+          position: "relative",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          p: "3px",
+          borderRadius: "50%",
+        }}
       >
+        {/* حلقه چرخان رنگی مخصوص نوبت بازیکن */}
+        {showTurnSpinner && (
+          <motion.div
+            aria-hidden
+            animate={{ rotate: 360 }}
+            transition={{ duration: 2.2, repeat: Infinity, ease: "linear" }}
+            style={{
+              position: "absolute",
+              inset: -2,
+              borderRadius: "50%",
+              background: `conic-gradient(from 0deg, transparent 0deg, ${accentColor} 95deg, #fff8d6 150deg, transparent 225deg, ${accentColor} 310deg, transparent 360deg)`,
+              boxShadow: `0 0 12px ${accentColor}88`,
+              pointerEvents: "none",
+            }}
+          />
+        )}
+
         <Box
           sx={{
+            position: "relative",
+            zIndex: 1,
             borderRadius: "50%",
-            p: "3px",
-            background: player.color
-              ? player.color
-              : isCurrentTurn
-                ? "linear-gradient(135deg, #fff6b0, #e0a52f, #fff6b0)"
-                : isMe
-                  ? "linear-gradient(135deg, #ffe9a3, #b98524)"
-                  : "rgba(255,255,255,.22)",
-            boxShadow: isCurrentTurn && player.color ? `0 0 10px 1px ${player.color}` : "none",
+            p: "2px",
+            background: showTurnSpinner
+              ? "rgba(15, 10, 5, 0.85)"
+              : isMe
+                ? "linear-gradient(135deg, #ffe9a3, #b98524)"
+                : "rgba(255,255,255,.22)",
             display: "inline-flex",
           }}
         >
@@ -84,14 +97,14 @@ function AvatarBubble({
               fontSize: { xs: 14, sm: 17 },
               fontWeight: 500,
               ...(!player.photo_url && {
-                background: avatarGradient(player.id), // یا player.id بسته به ساختار پروژه
+                background: avatarGradient(player.id),
               }),
             }}
           >
             {avatarLetter}
           </Avatar>
         </Box>
-      </motion.div>
+      </Box>
 
       <Box
         sx={{
@@ -118,6 +131,7 @@ function AvatarBubble({
             justifyContent: "center",
             fontSize: { xs: 13, sm: 16 },
             filter: "drop-shadow(0 1px 2px rgba(0,0,0,.8))",
+            zIndex: 4,
           }}
         >
           ☠️
@@ -129,63 +143,62 @@ function AvatarBubble({
 
 function CoinsAndCards({ player }: { player: GameTablePlayer }) {
   const { src } = useAssets();
-  // if (player.coins <= 0 && player.revealedRoles.length === 0 && player.roleCount === 0) return null;
   return (
     <Stack direction="row" alignItems="center" spacing={0.5}>
       {player.coins > 0 && <CoinStack count={player.coins} />}
-      {
-        <Stack direction="row">
-          {player.revealedRoles.map((role, index) => {
-            // const image = ROLE_IMAGES[role];
-            // if (!image) return null;
-            return (
-              <Box
-                key={`${player.id}-${role}-${index}`}
-                component="img"
-                // src={src(image)}
-                src={src(cardImagePath(role, player.skins))}
-                alt={role}
-                sx={{
-                  width: { xs: 24, sm: 30 },
-                  objectFit: "cover",
-                  borderRadius: "4px",
-                  border: "1px solid rgba(255,255,255,.5)",
-                  boxShadow: "0 2px 5px rgba(0,0,0,.5)",
-                  ml: index === 0 ? 0 : -0.8,
-                  zIndex: index,
-                }}
-              />
-            );
-          })}
-          {/* ۲. رندر کارت‌های باقی‌مانده (پشت کارت) */}
-          {Array.from({ length: player.roleCount }).map((_, index) => {
-            // برای اینکه z-index و حاشیه ادامه‌ی کارت‌های قبلی باشه
-            const overallIndex = player.revealedRoles.length + index;
-            return (
-              <Box
-                key={`${player.id}-hidden-${index}`}
-                component="img"
-                src={src(CARD_BACK_PATH)} // استفاده از src برای پری‌لود
-                alt="card-back"
-                sx={{
-                  width: { xs: 24, sm: 30 },
-                  objectFit: "cover",
-                  borderRadius: "4px",
-                  border: "1px solid rgba(255,255,255,.5)",
-                  boxShadow: "0 2px 5px rgba(0,0,0,.5)",
-                  ml: overallIndex === 0 ? 0 : -0.8,
-                  zIndex: overallIndex,
-                }}
-              />
-            );
-          })}
-        </Stack>
-      }
+      <Stack direction="row">
+        {player.revealedRoles.map((role, index) => (
+          <Box
+            key={`${player.id}-${role}-${index}`}
+            component="img"
+            src={src(cardImagePath(role, player.skins))}
+            alt={role}
+            sx={{
+              width: { xs: 24, sm: 30 },
+              objectFit: "cover",
+              borderRadius: "4px",
+              border: "1px solid rgba(255,255,255,.5)",
+              boxShadow: "0 2px 5px rgba(0,0,0,.5)",
+              ml: index === 0 ? 0 : -0.8,
+              zIndex: index,
+            }}
+          />
+        ))}
+        {Array.from({ length: player.roleCount }).map((_, index) => {
+          const overallIndex = player.revealedRoles.length + index;
+          return (
+            <Box
+              key={`${player.id}-hidden-${index}`}
+              component="img"
+              src={src(CARD_BACK_PATH)}
+              alt="card-back"
+              sx={{
+                width: { xs: 24, sm: 30 },
+                objectFit: "cover",
+                borderRadius: "4px",
+                border: "1px solid rgba(255,255,255,.5)",
+                boxShadow: "0 2px 5px rgba(0,0,0,.5)",
+                ml: overallIndex === 0 ? 0 : -0.8,
+                zIndex: overallIndex,
+              }}
+            />
+          );
+        })}
+      </Stack>
     </Stack>
   );
 }
 
-function NameBadge({ player, isMe, isCurrentTurn }: { player: GameTablePlayer; isMe: boolean; isCurrentTurn: boolean }) {
+function NameBadge({
+  player,
+  isMe,
+  isCurrentTurn,
+}: {
+  player: GameTablePlayer;
+  isMe: boolean;
+  isCurrentTurn: boolean;
+}) {
+  const borderAccent = isCurrentTurn && player.color ? player.color : "rgba(255,193,7,.8)";
   return (
     <Box
       sx={{
@@ -195,11 +208,11 @@ function NameBadge({ player, isMe, isCurrentTurn }: { player: GameTablePlayer; i
         backgroundColor: "rgba(0,0,0,.72)",
         border: "1px solid",
         borderColor: isCurrentTurn
-          ? "rgba(255,193,7,.8)"
+          ? borderAccent
           : isMe
             ? "rgba(255,193,7,.55)"
             : "rgba(255,255,255,.12)",
-        boxShadow: isCurrentTurn ? "0 0 10px rgba(255,193,7,.25)" : "none",
+        boxShadow: isCurrentTurn ? `0 0 10px ${borderAccent}44` : "none",
         maxWidth: "100%",
       }}
     >
@@ -222,7 +235,6 @@ export default function PlayerSeat({ player, isMe, isCurrentTurn }: PlayerSeatPr
   const opacity = player.isAlive ? 1 : 0.45;
 
   if (isMe) {
-    // چیدمان مخصوص خودمون: سکه/کارت بالا، بعد آواتار که از بالا روی اسم می‌افته
     return (
       <Stack alignItems="center" sx={{ width: { xs: 100, sm: 118 }, userSelect: "none", opacity }}>
         <Box sx={{ mb: 0.5 }}>
@@ -236,7 +248,8 @@ export default function PlayerSeat({ player, isMe, isCurrentTurn }: PlayerSeatPr
     );
   }
 
-  // چیدمان بقیه: آواتار+اسم کنار هم در یک ردیف، سکه/کارت زیرش
+  const borderAccent = isCurrentTurn && player.color ? player.color : "rgba(255,193,7,.8)";
+
   return (
     <Stack alignItems="center" spacing={0.4} sx={{ width: { xs: 100, sm: 118 }, userSelect: "none", opacity }}>
       <Stack
@@ -249,10 +262,8 @@ export default function PlayerSeat({ player, isMe, isCurrentTurn }: PlayerSeatPr
           borderRadius: 10,
           backgroundColor: "rgba(0,0,0,.72)",
           border: "1px solid",
-          borderColor: isCurrentTurn
-            ? "rgba(255,193,7,.8)"
-            : "rgba(255,255,255,.12)",
-          boxShadow: isCurrentTurn ? "0 0 10px rgba(255,193,7,.25)" : "none",
+          borderColor: isCurrentTurn ? borderAccent : "rgba(255,255,255,.12)",
+          boxShadow: isCurrentTurn ? `0 0 10px ${borderAccent}44` : "none",
           maxWidth: "100%",
         }}
       >
