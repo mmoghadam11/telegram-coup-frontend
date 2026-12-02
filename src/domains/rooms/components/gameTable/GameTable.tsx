@@ -1,186 +1,69 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Box, Typography, useTheme } from "@mui/material";
-import { AnimatePresence, motion } from "motion/react";
 import PlayerSeat, { GameTablePlayer } from "./PlayerSeat";
 
 interface GameTableProps {
   players: GameTablePlayer[];
   myUserId: string;
   currentTurnPlayerId: string;
-  turnNonce?: number | string;
 }
 
+const BOTTOM_GAP_DEGREES = 70;
+const SEAT_RADIUS_PERCENT = 20;
+const MY_SEAT_TOP_PERCENT = 85;
 const PLAYER_ARC_DEGREES = 160;
-const SEAT_OFFSET_FROM_TABLE = 14;
 
 const TABLE_RADIUS_BY_PLAYER_COUNT: number[] = [
-  68, // 0
-  68, // 1
-  70, // 2 نفر
+  68, // 0 — بلااستفاده
+  68, // 1 — بلااستفاده
+  70, // 2 نفر — میز جمع‌وجورتر
   78, // 3 نفر
   80, // 4 نفر
   85, // 5 نفر
   90, // 6 نفر
   95, // 7 نفر
+  // 74, // 8 نفر — میز بازتر برای جا دادن صندلی‌های بیشتر
 ];
-
-const TURN_BANNER_TEXT = "نوبت شماست!!!";
-const TURN_BANNER_CHARS = Array.from(TURN_BANNER_TEXT);
+const SEAT_OFFSET_FROM_TABLE = 14;
 
 function getTableRadiusPercent(playerCount: number): number {
-  const clamped = Math.min(Math.max(playerCount, 0), TABLE_RADIUS_BY_PLAYER_COUNT.length - 1);
+  const clamped = Math.min(playerCount, TABLE_RADIUS_BY_PLAYER_COUNT.length - 1);
   return TABLE_RADIUS_BY_PLAYER_COUNT[clamped];
 }
 
-function YourTurnCloudBanner({ visible, triggerKey }: { visible: boolean; triggerKey: string }) {
-  return (
-    <AnimatePresence>
-      {visible && (
-        <motion.div
-          key={triggerKey}
-          initial={{ opacity: 0, scale: 0.72, y: 8 }}
-          animate={{
-            opacity: 1,
-            scale: [1, 1.03, 1],
-            y: 0,
-          }}
-          exit={{ opacity: 0, scale: 0.88, y: -6 }}
-          transition={{
-            opacity: { duration: 0.22 },
-            y: { duration: 0.28, ease: "easeOut" },
-            scale: { duration: 1.6, repeat: Infinity, ease: "easeInOut" },
-          }}
-          style={{
-            position: "absolute",
-            top: "50%",
-            right: "50%",
-            transform: "translate(50%, -50%)",
-            zIndex: 45,
-            pointerEvents: "none",
-            whiteSpace: "nowrap",
-          }}
-        >
-          <Box
-            sx={{
-              position: "relative",
-              px: { xs: 2.2, sm: 3 },
-              py: { xs: 0.9, sm: 1.15 },
-              borderRadius: "999px",
-              background:
-                "linear-gradient(135deg, rgba(42, 24, 6, 0.94) 0%, rgba(22, 12, 3, 0.96) 100%)",
-              border: "1.5px solid rgba(255, 224, 130, 0.88)",
-              boxShadow:
-                "0 0 22px rgba(255, 193, 7, 0.72), 0 0 46px rgba(255, 160, 0, 0.36), inset 0 0 14px rgba(255, 236, 179, 0.25)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              direction: "rtl",
-            }}
-          >
-            <motion.div
-              initial="hidden"
-              animate="visible"
-              variants={{
-                hidden: {},
-                visible: {
-                  transition: {
-                    staggerChildren: 0.055,
-                    delayChildren: 0.08,
-                  },
-                },
-              }}
-              style={{ display: "flex", alignItems: "center", gap: "1px" }}
-            >
-              {TURN_BANNER_CHARS.map((char, idx) => (
-                <motion.span
-                  key={`${idx}-${char}`}
-                  variants={{
-                    hidden: { opacity: 0, y: 10, scale: 0.5, filter: "blur(4px)" },
-                    visible: {
-                      opacity: 1,
-                      y: 0,
-                      scale: 1,
-                      filter: "blur(0px)",
-                      transition: { type: "spring", stiffness: 460, damping: 22 },
-                    },
-                  }}
-                  style={{
-                    display: "inline-block",
-                    minWidth: char === " " ? "0.35em" : undefined,
-                  }}
-                >
-                  <Typography
-                    component="span"
-                    sx={{
-                      fontSize: { xs: "1.1rem", sm: "1.45rem" },
-                      fontWeight: 900,
-                      letterSpacing: "0.02em",
-                      lineHeight: 1.15,
-                      background: "linear-gradient(180deg, #fffbe6 0%, #ffd54f 55%, #ffb300 100%)",
-                      WebkitBackgroundClip: "text",
-                      WebkitTextFillColor: "transparent",
-                      filter: "drop-shadow(0 2px 6px rgba(255, 183, 0, 0.65))",
-                    }}
-                  >
-                    {char === " " ? "\u00A0" : char}
-                  </Typography>
-                </motion.span>
-              ))}
-            </motion.div>
-          </Box>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
-
-export default function GameTable({
-  players,
-  myUserId,
-  currentTurnPlayerId,
-  turnNonce,
-}: GameTableProps) {
+export default function GameTable({ players, myUserId, currentTurnPlayerId }: GameTableProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
+  // const CARD_DECK_IMAGE = "/assets/images/cards/minimal/card-deck.svg";
   const CARD_DECK_IMAGE = "/assets/images/cards/minimal/card-deck.webp";
 
-  const isMyTurn = Boolean(currentTurnPlayerId && currentTurnPlayerId === myUserId);
-  const bannerTriggerKey = `${currentTurnPlayerId}-${turnNonce ?? ""}`;
-  const [showTurnBanner, setShowTurnBanner] = useState(false);
-
-  useEffect(() => {
-    if (!isMyTurn) {
-      setShowTurnBanner(false);
-      return;
-    }
-    setShowTurnBanner(true);
-    const hideTimer = window.setTimeout(() => {
-      setShowTurnBanner(false);
-    }, 3200);
-    return () => window.clearTimeout(hideTimer);
-  }, [isMyTurn, bannerTriggerKey]);
-
   const myIndex = players.findIndex((p) => p.id === myUserId);
+
   const orderedPlayers =
     myIndex === -1
       ? players
-      : [...players.slice(myIndex), ...players.slice(0, myIndex)];
-
+      : [
+        ...players.slice(myIndex),
+        ...players.slice(0, myIndex),
+      ];
   const playerCount = orderedPlayers.length;
-  const otherPlayers = Math.max(orderedPlayers.length - 1, 0);
+  const otherPlayers = orderedPlayers.length - 1;
 
   const tableRadiusPercent = getTableRadiusPercent(playerCount);
   const seatRadiusPercent = tableRadiusPercent / 2 - SEAT_OFFSET_FROM_TABLE;
 
   const getSeatPosition = (index: number) => {
+    // خودمان همیشه پایین میز
     if (index === 0) {
       return {
-        top: tableRadiusPercent / 2 + 50 - (playerCount === 2 ? 0 : 10),
+        // top:(playerCount===2 ?0:-4)+tableRadiusPercent + SEAT_OFFSET_FROM_TABLE ,
+        // top:`calc(${(tableRadiusPercent/2) + 50}% -10px)` ,
+        top: (tableRadiusPercent / 2) + 50 - (playerCount === 2 ? 0 : 10),
         right: 50,
       };
     }
 
-    if (otherPlayers <= 1) {
+    if (otherPlayers === 1) {
       return {
         top: 20,
         right: 50,
@@ -189,25 +72,49 @@ export default function GameTable({
 
     if (otherPlayers <= 3) {
       const startAngle = 90;
-      const angleStep = 360 / (otherPlayers + 1);
-      const angle = startAngle + index * angleStep;
+      const angleStep =
+        360 / (otherPlayers + 1);
+
+      const angle =
+        startAngle + (index) * angleStep;
+
       const radians = (angle * Math.PI) / 180;
 
       return {
-        top: 50 + seatRadiusPercent * Math.sin(radians),
-        right: 50 - seatRadiusPercent * Math.cos(radians),
+        top:
+          50 +
+          seatRadiusPercent * Math.sin(radians),
+
+        right:
+          50 -
+          seatRadiusPercent * Math.cos(radians),
       };
     }
 
+    /*
+     * بازیکنان دیگر روی نیم‌دایره‌ی بالای میز قرار می‌گیرند.
+     *
+     * 180°  = چپ
+     * 270°  = بالا
+     * 360°  = راست
+     */
     const startAngle = 180;
-    const denominator = Math.max(otherPlayers - 1, 1);
-    const angleStep = PLAYER_ARC_DEGREES / denominator;
-    const angle = startAngle + (index - 1) * angleStep;
+    const angleStep =
+      PLAYER_ARC_DEGREES / (otherPlayers - 1);
+
+    const angle =
+      startAngle + (index - 1) * angleStep;
+
     const radians = (angle * Math.PI) / 180;
 
     return {
-      top: 50 + seatRadiusPercent * Math.sin(radians),
-      right: 50 - seatRadiusPercent * Math.cos(radians),
+      top:
+        50 +
+        seatRadiusPercent * Math.sin(radians),
+
+      right:
+        50 -
+        seatRadiusPercent * Math.cos(radians),
     };
   };
 
@@ -216,10 +123,13 @@ export default function GameTable({
       sx={{
         position: "relative",
         width: "100%",
+        // maxWidth: 760,
         mx: "auto",
         py: 2,
         mb: 2,
         boxSizing: "border-box",
+        // موبایل: باکس بلندتر از عریض (فضای عمودی بیشتر برای بازیکن بالا/پایین)
+        // دسکتاپ: نزدیک مربع، چون عرض کافیه
         aspectRatio: { xs: playerCount === 2 ? "6 / 4" : "1/1", sm: "4 / 4.4", md: "1 / 1" },
         overflow: "visible",
         borderRadius: 4,
@@ -229,7 +139,7 @@ export default function GameTable({
         transition: "background .35s ease",
       }}
     >
-      {/* میز چوبی */}
+      {/* میز چوبی — همیشه دقیق وسط، مستقل از نسبت باکس بیرونی */}
       <Box
         sx={{
           position: "absolute",
@@ -272,26 +182,54 @@ export default function GameTable({
             border: "1px solid rgba(255,210,140,.12)",
           }}
         />
-        <Box
-          component="img"
-          src={CARD_DECK_IMAGE}
-          alt="دسته کارت ها"
+        {/* <Box
           sx={{
             position: "absolute",
             right: "50%",
             top: "50%",
             transform: "translate(50%, -50%)",
+            width: { xs: 44, sm: 56 },
+            // height: { xs: 60, sm: 76 },
             height: { xs: 44, sm: 56 },
+            borderRadius: 1.5,
+            // background: isDark ? "#151a2d" : "#29374e",
+            // border: "2px solid #c99a4a",
+            // boxShadow: "0 6px 15px rgba(0,0,0,.55)",
+            // display: "flex",
+            // alignItems: "center",
+            // justifyContent: "center",
+
+            // border: "3px solid #f3e3c3",
+            // backgroundColor: "#d9573f",
+            // اگه عکس نبود، طرح CSS جایگزین می‌شه
+            backgroundImage: `url(${CARD_DECK_IMAGE}), radial-gradient(ellipse at center, #a8232b 0 28%, #d9573f 30% 100%)`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            // boxShadow: "0 1px 0 #8a4a2a, 0 2px 0 #6b3a1f",
+          }}
+        /> */}
+        <Box
+          component="img"
+          src={CARD_DECK_IMAGE}
+          alt={"دسته کارت ها"}
+          sx={{
+            position: "absolute",
+            right: "50%",
+            top: "50%",
+            transform: "translate(50%, -50%)",
+            //   width: 34,
+            height: { xs: 44, sm: 56 },
+            //   aspectRatio:"3/4",
             objectFit: "cover",
+            // borderRadius: 0.7,
             flexShrink: 0,
-            opacity: showTurnBanner ? 0.25 : 1,
-            transition: "opacity .25s ease",
           }}
         />
+        {/* <Typography sx={{ fontSize: { xs: 20, sm: 28 }, color: "#d5a94c", textShadow: "0 2px 4px rgba(0,0,0,.5)" }}>
+            👑
+          </Typography>
+        </Box> */}
       </Box>
-
-      {/* ابر نورانی «نوبت شماست!!!» با حروف دونه به دونه */}
-      <YourTurnCloudBanner visible={showTurnBanner} triggerKey={bannerTriggerKey} />
 
       {/* بازیکن‌ها */}
       {orderedPlayers.map((player, index) => {
