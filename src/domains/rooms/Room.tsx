@@ -465,9 +465,8 @@ export default function Room() {
 
         {/* oldVersion: بخش «کارت‌های شما» — جاش دکمه‌ی پشت کارت پایین صفحه (MyCardsFloatingPanel) */}
         {gameState.phase !== "waiting_for_players" && (
-          <Paper sx={{ p: 2, mb: 2, justifyContent: "space-between" }}>
+          <Paper sx={{ p: 2, mb: 2, justifyContent: "space-between" , display:"flex"}}>
             <Box>
-              <Typography variant="subtitle1" noWrap sx={{ minWidth: 0 }}>روم: {gameState.roomName || roomId}</Typography>
               <Typography variant="subtitle2" gutterBottom>کارت‌های شما</Typography>
               <Stack direction="row" spacing={1}>
                 {privateState?.yourRoles.map((role, i) => (
@@ -481,6 +480,7 @@ export default function Room() {
               </Stack>
             </Box>
             <Stack direction="row" alignItems="center" spacing={0.5}>
+              <Typography variant="subtitle1" noWrap sx={{ minWidth: 0 }}>روم: {gameState.roomName || roomId}</Typography>
               {showTimer && (
                 <CircleTimer deadlineAt={gameState.deadlineAt} totalMs={gameState.deadlineTotalMs} label={timerLabel} />
               )}
