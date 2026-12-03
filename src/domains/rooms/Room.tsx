@@ -56,6 +56,7 @@ import ReactionBar from "./components/reactions/ReactionBar";
 import HandIntroOverlay from "./components/HandIntroOverlay";
 import YourTurnBanner from "./components/gameTable/turnBanner/YourTurnBanner";
 import MyCardsFloatingPanel from "./components/cardPannel/MyCardsFloatingPanel";
+import TurnActionPanel from "./components/TurnActionPanel";
 
 
 
@@ -603,61 +604,62 @@ export default function Room() {
         <Box sx={{ flexShrink: 0, mt: 0.5 }}>
           {showActionPicker && (
             isAnimated ? (
-              <Grid container spacing={1}>
-                {/* ActionCarousel */}
-                {myCoins < 10 &&
-                  <Grid item xs={7}>
-                    <ActionCarousel
-                      actions={Object.keys(ACTION_CARD_DATA)
-                        .filter((action) => {
-                          if (["income", "foreign_aid", "coup", "coup1"].includes(action)) {
-                            return false;
-                          }
-                          return myCoins >= ACTION_CARD_DATA[action].cost;
-                        })
-                        .map((action) => ({
-                          action,
-                          ...ACTION_CARD_DATA[action],
-                        }))}
-                      onSelect={handleActionClick}
-                      skins={mySkins}
-                    />
-                  </Grid>}
-                {myCoins < 10 &&
-                  <Grid item xs={5} display={"flex"}>
-                    {/* Income + Foreign Aid */}
-                    <Stack
-                      direction="column"
-                      spacing={1}
-                      sx={{ height: "100%" }}>
-                      <ActionButton
-                        action="income"
-                        onClick={handleActionClick}
-                      />
+              // <Grid container spacing={1}>
+              //   {/* ActionCarousel */}
+              //   {myCoins < 10 &&
+              //     <Grid item xs={7}>
+              //       <ActionCarousel
+              //         actions={Object.keys(ACTION_CARD_DATA)
+              //           .filter((action) => {
+              //             if (["income", "foreign_aid", "coup", "coup1"].includes(action)) {
+              //               return false;
+              //             }
+              //             return myCoins >= ACTION_CARD_DATA[action].cost;
+              //           })
+              //           .map((action) => ({
+              //             action,
+              //             ...ACTION_CARD_DATA[action],
+              //           }))}
+              //         onSelect={handleActionClick}
+              //         skins={mySkins}
+              //       />
+              //     </Grid>}
+              //   {myCoins < 10 &&
+              //     <Grid item xs={5} display={"flex"}>
+              //       {/* Income + Foreign Aid */}
+              //       <Stack
+              //         direction="column"
+              //         spacing={1}
+              //         sx={{ height: "100%" }}>
+              //         <ActionButton
+              //           action="income"
+              //           onClick={handleActionClick}
+              //         />
 
-                      <ActionButton
-                        action="foreign_aid"
-                        onClick={handleActionClick}
-                      />
-                    </Stack>
-                  </Grid>
-                }
-                {/* Coup */}
-                {myCoins >= ACTION_CARD_DATA.coup1.cost && (
-                  <Grid item xs={12}>
-                    {/* <ActionButton
-                    action="coup1"
-                    onClick={handleActionClick}
-                    sx={{
-                      width: { xs: 70, sm: 85 },
-                    }}
-                  /> */}
-                    <CoupCardItem
-                      onClick={() => handleActionClick("coup")}
-                    />
-                  </Grid>
-                )}
-              </Grid>
+              //         <ActionButton
+              //           action="foreign_aid"
+              //           onClick={handleActionClick}
+              //         />
+              //       </Stack>
+              //     </Grid>
+              //   }
+              //   {/* Coup */}
+              //   {myCoins >= ACTION_CARD_DATA.coup1.cost && (
+              //     <Grid item xs={12}>
+              //       {/* <ActionButton
+              //       action="coup1"
+              //       onClick={handleActionClick}
+              //       sx={{
+              //         width: { xs: 70, sm: 85 },
+              //       }}
+              //     /> */}
+              //       <CoupCardItem
+              //         onClick={() => handleActionClick("coup")}
+              //       />
+              //     </Grid>
+              //   )}
+              // </Grid>
+              <TurnActionPanel coins={myCoins} skins={mySkins} onSelect={handleActionClick} />
             ) : (
               <TextActionButtons
                 coins={myCoins}
