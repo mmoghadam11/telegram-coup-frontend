@@ -47,7 +47,7 @@ const Layout: React.FC<Props> = ({ hideRightMenu = false, children }) => {
         // <RightMenu open={open} handleDrawerClose={handleDrawerClose} handleDrawerOpen={handleDrawerOpen}/>
       }
       <Box component="div" sx={{
-        width: "100%", flexDirection: "column", overflowX: "hidden", height: "100vh",
+        width: "100%", flexDirection: "column", overflowX: "hidden", height: "100dvh",
         // background: "#FCF8EF",
 
         background: colorMode.mode !== "dark" ? "radial-gradient(circle, rgba(252, 248, 239, 1) 0%, rgba(246, 240, 227, 1) 100%)" : "default"
@@ -56,10 +56,11 @@ const Layout: React.FC<Props> = ({ hideRightMenu = false, children }) => {
         <NavbarOnly />
         <Box
           component="main"
-          sx={{ display: "flex", flexDirection: "column", flexGrow: 1, width: "100%", height: "100vh" }}
+          sx={{ display: "flex", flexDirection: "column", flexGrow: 1, width: "100%", height: "100dvh" }}
         >
           <DrawerHeader />
-          <Box sx={{ p: 0, width: "100%", height: "100%" }}>{children}</Box>
+          {/* به‌جای height: 100%، باقی‌مانده‌ی فضای زیر هدر را می‌گیرد؛ minHeight: 0 برای اینکه محتوای بلند ستون را نکشد */}
+          <Box sx={{ p: 0, width: "100%", flex: 1, minHeight: 0 }}>{children}</Box>
         </Box>
       </Box>
     </Box>
