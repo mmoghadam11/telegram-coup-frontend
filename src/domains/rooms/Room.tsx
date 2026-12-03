@@ -7,10 +7,12 @@ import {
   IconButton,
   ListItemButton,
   Grid,
+  Menu,
 } from "@mui/material";
+import { useReducedMotion } from "motion/react";
 import { useAuth } from "hooks/useAuth";
 import { useRoomSocket } from "hooks/useRoomSocket";
-import { BugReport, CheckCircle, RestartAlt } from "@mui/icons-material";
+import { BugReport, CheckCircle, MoreVert, RestartAlt, VolumeOff, VolumeUp } from "@mui/icons-material";
 import ExchangeDialog from "./components/ExchangeDialog";
 import ContessaDialog from "./components/ContessaDialog";
 import DebugPanel from "./components/DebugPanel";
@@ -51,6 +53,10 @@ import CircleTimer from "./components/animation/CircleTimer";
 import { useReactionPreferences } from "hooks/useReactionPreferences";
 import ReactionLayer from "./components/reactions/ReactionLayer";
 import ReactionBar from "./components/reactions/ReactionBar";
+import HandIntroOverlay from "./components/HandIntroOverlay";
+import YourTurnBanner from "./components/gameTable/turnBanner/YourTurnBanner";
+import MyCardsFloatingPanel from "./components/cardPannel/MyCardsFloatingPanel";
+
 
 
 const ROLE_LABELS_FA: Record<string, string> = {
@@ -68,19 +74,31 @@ const ACTION_LABELS: Record<string, string> = {
   anarchist_attack: "حمله‌ی آنارشیست", // این خط اضافه شد
 };
 
+// فازهایی که «دست در جریان» نیست
+const NON_HAND_PHASES = ["waiting_for_players", "game_over", "restart_vote", "room_closed"];
+// ارتفاع ثابت ناحیه‌ی اکشن پایین صفحه؛ ثابت بودنش جلوی پریدن میز بین فازها را می‌گیرد
+const ACTION_DOCK_HEIGHT = "clamp(160px, 28dvh, 240px)";
+// فضای رزرو برای دکمه‌های شناور پایین (کامنت و کارت‌ها)
+const BOTTOM_STRIP_HEIGHT = 56;
+const HAND_INTRO_DURATION_MS = 3000;
+
 export default function Room() {
-  const { playRevealSound, startAnarchistLoop, stopAnarchistLoop } = useCardPreload();
+  const { playRevealSound, startAnarchistLoop, stopAnarchistLoop, playSound, muted, toggleMute } = useCardPreload();
   const Auth = useAuth();
+  const reduceMotion = useReducedMotion() ?? false;
   const { isAnimated } = useTableMode();
   const { roomId } = useParams<{ roomId: string }>();
   const navigate = useNavigate();
   const snackbar = useSnackbar();
   const lastLogLineRef = useRef<string | null>(null);
-  const [showFullLog, setShowFullLog] = useState(false);
+  const [showFullLog, setShowFullLog] = useState(false); // oldVersion: برای لاگ قدیمی
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   // const [restartDialogOpen, setRestartDialogOpen] = useState(false);
   // const [showGameOverDialog, setShowGameOverDialog] = useState(false);
   const [selfSwapPickerOpen, setSelfSwapPickerOpen] = useState(false);
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  const [showTurnBanner, setShowTurnBanner] = useState(false);
+  const [showHandIntro, setShowHandIntro] = useState(false);
   const {
     // proofEvent, clearProofEvent,
     // revealResultEvent, clearRevealResultEvent,
@@ -91,9 +109,9 @@ export default function Room() {
   const { preferences: reactionPreferences, updatePreferences: updateReactionPreferences } = useReactionPreferences();
 
   const { ensureAssets } = useAssets();
-  const skinsKey = (gameState?.players ?? []).map((p) => JSON.stringify(p.skins ?? {})).join("|");
+  const skinsKey = (gameState?.players ?? []).map((playerItem) => JSON.stringify(playerItem.skins ?? {})).join("|");
   useEffect(() => {
-    gameState?.players.forEach((p) => ensureAssets(selectedImagePaths(p.skins), true));
+    gameState?.players.forEach((playerItem) => ensureAssets(selectedImagePaths(playerItem.skins), true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [skinsKey]);
   // useEffect(() => {
@@ -132,7 +150,7 @@ export default function Room() {
       navigate("/lobby");
     }
   }, [gameState?.phase]);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(""); // oldVersion: برای چت قدیمی
   const [targetDialogAction, setTargetDialogAction] = useState<string | null>(null);
   const [selectedTarget, setSelectedTarget] = useState("");
   const [debugMode, setDebugMode] = useState(false);
@@ -145,13 +163,77 @@ export default function Room() {
     steal: ["captain", "ambassador"],
   };
 
-  const amIn = !!gameState?.players.some((p) => p.id === String(Auth?.userInfo?.id));
+  const myUserId = String(Auth?.userInfo?.id);
+  const amIn = !!gameState?.players.some((p) => p.id === myUserId);
   useEffect(() => {
     if (!loaded || !gameState || gameState.phase === "room_closed" || amIn) return;
     Auth?.setUserInfo({ ...Auth.userInfo, active_room_id: null });
     snackbar("از میز خارج شدید", "info");
     navigate("/");
   }, [amIn, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ───── مقادیر مشتق‌شده‌ای که hookهای زیر لازم دارند (قبل از return زودهنگام، چون hookها نباید شرطی باشند) ─────
+  const handIsRunning =
+    !!gameState &&
+    !NON_HAND_PHASES.includes(gameState.phase) &&
+    (gameState.origin !== "matchmaking" || gameState.roomPhase === "playing");
+  const myTurnToAct =
+    handIsRunning &&
+    gameState!.phase === "awaiting_action" &&
+    gameState!.turnOrder[gameState!.currentTurnIndex] === myUserId &&
+    !gameState!.showcase && !gameState!.revealPending && !gameState!.selectionPending;
+  const myPlayerForSounds = gameState?.players.find((playerItem) => playerItem.id === myUserId);
+  const myCoinsForSounds = myPlayerForSounds?.coins;
+  const myCardCountForSounds = myPlayerForSounds?.roleCount;
+
+  // شروع دست: دو کارت خودمان روی میز fade in/out می‌شود
+  const wasHandRunningRef = useRef<boolean | null>(null);
+  const handIntroTimeoutRef = useRef<number>();
+  useEffect(() => {
+    if (!loaded) return;
+    const wasHandRunning = wasHandRunningRef.current;
+    wasHandRunningRef.current = handIsRunning;
+    // فقط گذار «دست در جریان نبود → شد»؛ باز کردن صفحه وسط بازی انیمیشن نمی‌خواهد
+    if (wasHandRunning === false && handIsRunning) {
+      setShowHandIntro(true);
+      playSound("cardDeal");
+      window.clearTimeout(handIntroTimeoutRef.current);
+      handIntroTimeoutRef.current = window.setTimeout(() => setShowHandIntro(false), HAND_INTRO_DURATION_MS);
+    }
+  }, [handIsRunning, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => window.clearTimeout(handIntroTimeoutRef.current), []);
+
+  // بنر «نوبت شماست»: با شروع نوبت اکشن من؛ اگر انیمیشن کارت‌های اول دست در حال پخش است، بعد از آن می‌آید
+  useEffect(() => {
+    if (myTurnToAct) setShowTurnBanner(true);
+    else setShowTurnBanner(false);
+  }, [myTurnToAct]);
+  const turnBannerVisible = showTurnBanner && !showHandIntro;
+  useEffect(() => {
+    if (turnBannerVisible) playSound("yourTurn");
+  }, [turnBannerVisible]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // صدای سکه: افزایش سکه‌ی خودم (ممکنه موقع ریست سکه‌ها در شروع دست هم یک‌بار بپخشه)
+  const previousCoinsRef = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    const previousCoins = previousCoinsRef.current;
+    previousCoinsRef.current = myCoinsForSounds;
+    if (previousCoins !== undefined && myCoinsForSounds !== undefined && myCoinsForSounds > previousCoins) playSound("coin");
+  }, [myCoinsForSounds]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // صدای از دست دادن کارت: تعداد کارت‌های زنده‌ی خودم کم شد
+  const previousCardCountRef = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    const previousCardCount = previousCardCountRef.current;
+    previousCardCountRef.current = myCardCountForSounds;
+    if (previousCardCount !== undefined && myCardCountForSounds !== undefined && myCardCountForSounds < previousCardCount) playSound("cardLost");
+  }, [myCardCountForSounds]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // صدای پایان بازی
+  useEffect(() => {
+    if (gameState?.phase !== "game_over") return;
+    playSound(gameState.winnerId === myUserId ? "win" : "lose");
+  }, [gameState?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!connected || !loaded || !gameState) {
     return (
@@ -160,7 +242,6 @@ export default function Room() {
       </Box>
     );
   }
-  const myUserId = String(Auth?.userInfo?.id);
   const showGameOverPanel = gameState.phase === "game_over";
   const showcasePlayerName = gameState.players.find((p) => p.id === gameState.showcase?.playerId)?.name ?? "";
   const isMyTurn = gameState.turnOrder[gameState.currentTurnIndex] === myUserId;
@@ -170,15 +251,15 @@ export default function Room() {
   const mySkins = skinsOf(myUserId);
 
   const me = gameState.players.find((p) => p.id === myUserId);
-  const inHandNow =
-    !["waiting_for_players", "game_over", "restart_vote", "room_closed"].includes(gameState.phase) &&
-    (gameState.origin !== "matchmaking" || gameState.roomPhase === "playing");
+  const myCoins = me?.coins ?? 0;
+  const inHandNow = handIsRunning;
   const quietNow =
     gameState.phase === "awaiting_action" &&
     !gameState.showcase && !gameState.revealPending && !gameState.selectionPending &&
     !gameState.provePending && !gameState.pendingAction;
   // const creatorOfLobby = gameState.origin !== "matchmaking" && gameState.creatorId === myUserId;
 
+  // oldVersion: ارسال چت قدیمی
   const handleSend = () => {
     if (!input.trim()) return;
     sendChat(input);
@@ -186,6 +267,7 @@ export default function Room() {
   };
 
   const handleActionClick = (action: string) => {
+    playSound("actionSelect");
     if (action === "contessa_self") {
       setSelfSwapPickerOpen(true);
       return;
@@ -203,6 +285,16 @@ export default function Room() {
       sendAction(targetDialogAction, selectedTarget);
       setTargetDialogAction(null);
     }
+  };
+
+  // پاسخ به اکشن/بلاک دیگران؛ صدا فقط برای چالش
+  const handleRespond = (response: "allow" | "challenge") => {
+    if (response === "challenge") playSound("challenge");
+    respond(response);
+  };
+  const handleRespondToBlock = (response: "allow" | "challenge") => {
+    if (response === "challenge") playSound("challenge");
+    respondToBlock(response);
   };
 
   const otherAlivePlayers = gameState.players.filter((p) => p.id !== myUserId && p.isAlive);
@@ -235,27 +327,56 @@ export default function Room() {
     gameState.phase === "awaiting_action" ? "مهلت انتخاب اکشن" : "مهلت پاسخ";
   const showTimer = gameState.phase !== "duel_pick" && !!gameState.deadlineAt
 
+  // میز فقط وقتی بازی شروع شده و تمام نشده نشان داده می‌شود
+  const showTable = gameState.phase !== "waiting_for_players" && !showGameOverPanel;
+  const showActionPicker = gameState.phase === "awaiting_action" && isMyTurn && !gameState.revealPending && !gameState.showcase;
+  const showResponsePanel = gameState.phase === "awaiting_response" && !!pending;
+  const showBlockResponsePanel = gameState.phase === "awaiting_block_response" && !!pending?.blockedBy;
+
   return (
-    <Container maxWidth="sm" sx={{ py: 3 }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
-        <Typography variant="h6">روم: {gameState.roomName || roomId}</Typography>
-        <Stack direction="row" alignItems="center" spacing={1}>
+    // کل صفحه یک ستون با ارتفاع ثابت است: هدر / میز (انعطاف‌پذیر) / ناحیه‌ی اکشن / نوار دکمه‌های شناور
+    <Container
+      maxWidth="sm"
+      sx={{ height: "100dvh", display: "flex", flexDirection: "column", overflow: "hidden", pt: 1, px: 1.5 }}
+    >
+      {/* هدر فشرده */}
+      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.5, flexShrink: 0 }}>
+        <Typography variant="subtitle1" noWrap sx={{ minWidth: 0 }}>روم: {gameState.roomName || roomId}</Typography>
+        <Stack direction="row" alignItems="center" spacing={0.5}>
           {showTimer && (
             <CircleTimer deadlineAt={gameState.deadlineAt} totalMs={gameState.deadlineTotalMs} label={timerLabel} />
           )}
-          {gameState.creatorId === myUserId && gameState.phase !== "room_closed" && (
-            <IconButton size="small" color="warning" onClick={() => setResetConfirmOpen(true)}>
-              <RestartAlt />
-            </IconButton>
-          )}
-          {Auth.userInfo?.role === "admin" && (
-            <IconButton size="small" onClick={() => setDebugMode((d) => !d)}>
-              <BugReport fontSize="small" />
-            </IconButton>
-          )}
-          <Chip size="small" color="success" label="متصل" />
+          <IconButton size="small" onClick={toggleMute} aria-label={muted ? "وصل کردن صدا" : "قطع صدا"}>
+            {muted ? <VolumeOff fontSize="small" /> : <VolumeUp fontSize="small" />}
+          </IconButton>
+          {/* کناره‌گیری، خروج، ریست و دیباگ داخل منو؛ فضای هدر آزاد می‌شود */}
+          <IconButton size="small" onClick={(clickEvent) => setMenuAnchor(clickEvent.currentTarget)} aria-label="منو">
+            <MoreVert fontSize="small" />
+          </IconButton>
         </Stack>
       </Stack>
+      <Menu anchorEl={menuAnchor} open={!!menuAnchor} onClose={() => setMenuAnchor(null)}>
+        {inHandNow && me?.isAlive && (
+          <MenuItem disabled={!quietNow} onClick={() => { setMenuAnchor(null); fold(); }}>
+            کناره‌گیری از این دست
+          </MenuItem>
+        )}
+        {inHandNow && me?.isAlive && (
+          <MenuItem disabled={!quietNow} onClick={() => { setMenuAnchor(null); setLeaveConfirmOpen(true); }} sx={{ color: "error.main" }}>
+            خروج کامل از میز
+          </MenuItem>
+        )}
+        {gameState.creatorId === myUserId && gameState.phase !== "room_closed" && (
+          <MenuItem onClick={() => { setMenuAnchor(null); setResetConfirmOpen(true); }} sx={{ color: "warning.main" }}>
+            <RestartAlt fontSize="small" sx={{ mr: 1 }} /> ریست بازی
+          </MenuItem>
+        )}
+        {Auth.userInfo?.role === "admin" && (
+          <MenuItem onClick={() => { setMenuAnchor(null); setDebugMode((wasOn) => !wasOn); }}>
+            <BugReport fontSize="small" sx={{ mr: 1 }} /> دیباگ
+          </MenuItem>
+        )}
+      </Menu>
       <Dialog open={resetConfirmOpen} onClose={() => setResetConfirmOpen(false)}>
         <DialogTitle>ریست کردن بازی</DialogTitle>
         <DialogContent>
@@ -327,129 +448,134 @@ export default function Room() {
         }}
       />
 
-      {gameState.phase === "waiting_for_players" && gameState.creatorId === myUserId && (
-        <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
-          <Button disabled={gameState.players.length < 2} variant="contained" fullWidth onClick={startGame}>
-            شروع بازی ({gameState.players.length} بازیکن)
-          </Button>
-          <Button variant="outlined" color="error" onClick={() => setCloseWaitingConfirmOpen(true)}>
-            بستن روم
-          </Button>
-        </Stack>
-
-      )}
-      {gameState.phase === "waiting_for_players" &&
-        <WaitingRoomPanel
-          creatorId={gameState.creatorId}
-          myUserId={myUserId}
-          players={gameState.players}
-        />}
-
-      {gameState.phase !== "waiting_for_players" && (
-        <Paper sx={{ p: 2, mb: 2 }}>
-          <Typography variant="subtitle2" gutterBottom>کارت‌های شما</Typography>
-          <Stack direction="row" spacing={1}>
-            {privateState?.yourRoles.map((role, i) => (
-              <Chip
-                key={i}
-                label={ROLE_LABELS_FA[role] || role}
-                color={privateState.yourRevealed[i] ? "default" : "primary"}
-                variant={privateState.yourRevealed[i] ? "outlined" : "filled"}
-              />
-            ))}
+      {/* ناحیه‌ی اصلی: میز، یا (قبل/بعد از بازی) پنل‌های لابی و پایان بازی که ممکنه بلندتر باشن و اسکرول داشته باشن */}
+      <Box
+        sx={{
+          flex: 1,
+          minHeight: 0,
+          ...(showTable && isAnimated
+            // میز: containerType باعث می‌شه GameTable اندازه‌اش رو از همین فضا بگیره
+            ? { containerType: "size", display: "flex", alignItems: "center", justifyContent: "center" }
+            : { overflowY: "auto" }),
+        }}
+      >
+        {gameState.phase === "waiting_for_players" && gameState.creatorId === myUserId && (
+          <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
+            <Button disabled={gameState.players.length < 2} variant="contained" fullWidth onClick={startGame}>
+              شروع بازی ({gameState.players.length} بازیکن)
+            </Button>
+            <Button variant="outlined" color="error" onClick={() => setCloseWaitingConfirmOpen(true)}>
+              بستن روم
+            </Button>
           </Stack>
-        </Paper>
-      )}
 
-      {/* <Paper variant="outlined" sx={{ mb: 2 }}>
-        <List dense>
-          {gameState.players.map((p) => (
-            <ListItem key={p.id} sx={{ opacity: p.isAlive ? 1 : 0.5 }}>
-              <ListItemText
-                primary={
-                  <Stack direction="row" spacing={0.5} alignItems="center">
-                    <span>{p.name} {p.id === myUserId ? "(شما)" : ""} {!p.isAlive ? "☠️" : ""}</span>
-                    {p.connected && <CheckCircle sx={{ fontSize: 14, color: "success.main" }} />}
-                  </Stack>
-                }
-                secondary={
-                  <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mt: 0.5 }}>
-                    <span>سکه: {p.coins} · کارت باقی: {p.roleCount}</span>
-                    {p.revealedRoles.map((role, i) => (
-                      <Chip key={i} size="small" variant="outlined" label={ROLE_LABELS_FA[role]} sx={{ height: 18 }} />
-                    ))}
-                  </Stack>
-                }
-              />
-              {gameState.turnOrder[gameState.currentTurnIndex] === p.id && p.isAlive && (
-                <Chip size="small" color="secondary" label="نوبت" />
-              )}
-            </ListItem>
-          ))}
-        </List>
-      </Paper> */}
-      {gameState.phase !== "waiting_for_players" && !showGameOverPanel && (
-        isAnimated ? (
-          <GameTable
-            players={gameState.players.map((p) => ({ ...p, photo_url: p.photoUrl }))}
+        )}
+        {gameState.phase === "waiting_for_players" &&
+          <WaitingRoomPanel
+            creatorId={gameState.creatorId}
             myUserId={myUserId}
-            currentTurnPlayerId={
-              gameState.turnOrder[
-              gameState.currentTurnIndex
-              ]
-            }
-          />
-        ) : (
-          <TextPlayersList
             players={gameState.players}
-            myUserId={myUserId}
-            currentTurnPlayerId={gameState.turnOrder[gameState.currentTurnIndex]}
+          />}
+
+        {/* oldVersion: بخش «کارت‌های شما» — جاش دکمه‌ی 🃏 پایین صفحه (MyCardsFloatingPanel) */}
+        {/* {gameState.phase !== "waiting_for_players" && (
+          <Paper sx={{ p: 2, mb: 2 }}>
+            <Typography variant="subtitle2" gutterBottom>کارت‌های شما</Typography>
+            <Stack direction="row" spacing={1}>
+              {privateState?.yourRoles.map((role, i) => (
+                <Chip
+                  key={i}
+                  label={ROLE_LABELS_FA[role] || role}
+                  color={privateState.yourRevealed[i] ? "default" : "primary"}
+                  variant={privateState.yourRevealed[i] ? "outlined" : "filled"}
+                />
+              ))}
+            </Stack>
+          </Paper>
+        )} */}
+
+        {/* <Paper variant="outlined" sx={{ mb: 2 }}>
+          <List dense>
+            {gameState.players.map((p) => (
+              <ListItem key={p.id} sx={{ opacity: p.isAlive ? 1 : 0.5 }}>
+                <ListItemText
+                  primary={
+                    <Stack direction="row" spacing={0.5} alignItems="center">
+                      <span>{p.name} {p.id === myUserId ? "(شما)" : ""} {!p.isAlive ? "☠️" : ""}</span>
+                      {p.connected && <CheckCircle sx={{ fontSize: 14, color: "success.main" }} />}
+                    </Stack>
+                  }
+                  secondary={
+                    <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mt: 0.5 }}>
+                      <span>سکه: {p.coins} · کارت باقی: {p.roleCount}</span>
+                      {p.revealedRoles.map((role, i) => (
+                        <Chip key={i} size="small" variant="outlined" label={ROLE_LABELS_FA[role]} sx={{ height: 18 }} />
+                      ))}
+                    </Stack>
+                  }
+                />
+                {gameState.turnOrder[gameState.currentTurnIndex] === p.id && p.isAlive && (
+                  <Chip size="small" color="secondary" label="نوبت" />
+                )}
+              </ListItem>
+            ))}
+          </List>
+        </Paper> */}
+        {showTable && (
+          isAnimated ? (
+            <GameTable
+              players={gameState.players.map((playerItem) => ({ ...playerItem, photo_url: playerItem.photoUrl }))}
+              myUserId={myUserId}
+              currentTurnPlayerId={
+                gameState.turnOrder[
+                gameState.currentTurnIndex
+                ]
+              }
+              overlay={
+                <>
+                  <HandIntroOverlay visible={showHandIntro} roles={privateState?.yourRoles} skins={mySkins} reduce={reduceMotion} />
+                  <YourTurnBanner visible={turnBannerVisible} reduce={reduceMotion} onHidden={() => setShowTurnBanner(false)} />
+                </>
+              }
+            />
+          ) : (
+            <TextPlayersList
+              players={gameState.players}
+              myUserId={myUserId}
+              currentTurnPlayerId={gameState.turnOrder[gameState.currentTurnIndex]}
+            />
+          )
+        )}
+        {/* {gameState.phase !== "duel_pick" && gameState.deadlineAt && (
+          <PhaseTimer deadlineAt={gameState.deadlineAt} totalMs={gameState.deadlineTotalMs}
+            label={gameState.phase === "awaiting_action" ? "مهلت انتخاب اکشن" : "مهلت پاسخ"} />
+        )} */}
+        {showGameOverPanel && (
+          <GameOverPannel
+            winnerName={gameState.players.find((p) => p.id === gameState.winnerId)?.name}
+            winnerId={gameState.winnerId ?? ""}
+            players={gameState.players.map((p) => ({ id: p.id, name: p.name, stats: p.stats }))}
+            isCreator={gameState.creatorId === myUserId}
+            // isMatchmaking={gameState.origin === "matchmaking"}
+            isMatchmaking={true}
+            countdownEndsAt={gameState.handResultEndsAt ?? null}
+            onRestart={(reopenForJoining) => restartGame(reopenForJoining)}
+            onCloseRoom={closeRoom}
+            onLeaveRoom={() => {
+              leaveRoom();
+              Auth?.setUserInfo({ ...Auth.userInfo, active_room_id: null });
+              navigate("/lobby");
+            }}
           />
-        )
-      )}
-      {/* {gameState.phase !== "duel_pick" && gameState.deadlineAt && (
-        <PhaseTimer deadlineAt={gameState.deadlineAt} totalMs={gameState.deadlineTotalMs}
-          label={gameState.phase === "awaiting_action" ? "مهلت انتخاب اکشن" : "مهلت پاسخ"} />
-      )} */}
-      {showGameOverPanel && (
-        <GameOverPannel
-          winnerName={gameState.players.find((p) => p.id === gameState.winnerId)?.name}
-          winnerId={gameState.winnerId ?? ""}
-          players={gameState.players.map((p) => ({ id: p.id, name: p.name, stats: p.stats }))}
-          isCreator={gameState.creatorId === myUserId}
-          // isMatchmaking={gameState.origin === "matchmaking"}
-          isMatchmaking={true}
-          countdownEndsAt={gameState.handResultEndsAt ?? null}
-          onRestart={(reopenForJoining) => restartGame(reopenForJoining)}
-          onCloseRoom={closeRoom}
-          onLeaveRoom={() => {
-            leaveRoom();
-            Auth?.setUserInfo({ ...Auth.userInfo, active_room_id: null });
-            navigate("/lobby");
-          }}
-        />
-      )}
-      {gameState.phase !== "waiting_for_players" && !showGameOverPanel && (
-        <WaitingForPlayerPanel gameState={gameState} myUserId={myUserId} animated={isAnimated} />
-      )}
+        )}
+      </Box>
 
       {/* {gameState.origin === "matchmaking" && gameState.phase === "awaiting_action" && !gameState.showcase && (
         <Button size="small" color="warning" variant="outlined" onClick={fold} sx={{ mb: 1 }}>
           فولد (این دست رو بازی نکنم)
         </Button>
       )} */}
-      {inHandNow && me?.isAlive && (
-        <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
-          <Button size="small" color="warning" variant="outlined" disabled={!quietNow} onClick={fold}>
-            کناره‌گیری از این دست
-          </Button>
-
-          <Button size="small" color="error" variant="outlined" disabled={!quietNow} onClick={() => setLeaveConfirmOpen(true)}>
-            خروج کامل از میز
-          </Button>
-
-        </Stack>
-      )}
+      {/* دکمه‌های «کناره‌گیری از این دست» و «خروج کامل از میز» رفتند توی منوی ⋮ هدر */}
 
       {/* دکمه‌های اکشن — فقط وقتی نوبت خودمه و منتظر اکشن جدید هستیم */}
       {/* {gameState.phase === "awaiting_action" && isMyTurn && (
@@ -461,136 +587,147 @@ export default function Room() {
           ))}
         </Stack>
       )} */}
-      {gameState.phase === "awaiting_action" && isMyTurn && !gameState.revealPending && !gameState.showcase && (
-        isAnimated ? (
-          <Grid container spacing={1}>
-            {/* ActionCarousel */}
-            {(gameState.players.find((p) => p.id === myUserId)?.coins ?? 0) < 10 &&
-              <Grid item xs={7}>
-                <ActionCarousel
-                  actions={Object.keys(ACTION_CARD_DATA)
-                    .filter((action) => {
-                      if (["income", "foreign_aid", "coup", "coup1"].includes(action)) {
-                        return false;
-                      }
-                      const myCoins = gameState.players.find((p) => p.id === myUserId)?.coins ?? 0;
-                      return myCoins >= ACTION_CARD_DATA[action].cost;
-                    })
-                    .map((action) => ({
-                      action,
-                      ...ACTION_CARD_DATA[action],
-                    }))}
-                  onSelect={handleActionClick}
-                  skins={mySkins}
-                />
-              </Grid>}
-            {(gameState.players.find((p) => p.id === myUserId)?.coins ?? 0) < 10 &&
-              <Grid item xs={5} display={"flex"}>
-                {/* Income + Foreign Aid */}
-                <Stack
-                  direction="column"
-                  spacing={1}
-                  sx={{ height: "100%" }}>
-                  <ActionButton
-                    action="income"
+
+      {/* ناحیه‌ی اکشن/پاسخ پایین صفحه با ارتفاع ثابت */}
+      {showTable && (
+        <Box sx={{ flexShrink: 0, height: ACTION_DOCK_HEIGHT, overflowY: "auto", mt: 0.5 }}>
+          {showActionPicker && (
+            isAnimated ? (
+              <Grid container spacing={1}>
+                {/* ActionCarousel */}
+                {myCoins < 10 &&
+                  <Grid item xs={7}>
+                    <ActionCarousel
+                      height={ACTION_DOCK_HEIGHT}
+                      actions={Object.keys(ACTION_CARD_DATA)
+                        .filter((action) => {
+                          if (["income", "foreign_aid", "coup", "coup1"].includes(action)) {
+                            return false;
+                          }
+                          return myCoins >= ACTION_CARD_DATA[action].cost;
+                        })
+                        .map((action) => ({
+                          action,
+                          ...ACTION_CARD_DATA[action],
+                        }))}
+                      onSelect={handleActionClick}
+                      skins={mySkins}
+                    />
+                  </Grid>}
+                {myCoins < 10 &&
+                  <Grid item xs={5} display={"flex"}>
+                    {/* Income + Foreign Aid */}
+                    <Stack
+                      direction="column"
+                      spacing={1}
+                      sx={{ height: ACTION_DOCK_HEIGHT, width: "100%" }}>
+                      <ActionButton
+                        action="income"
+                        onClick={handleActionClick}
+                      />
+
+                      <ActionButton
+                        action="foreign_aid"
+                        onClick={handleActionClick}
+                      />
+                    </Stack>
+                  </Grid>
+                }
+                {/* Coup */}
+                {myCoins >= ACTION_CARD_DATA.coup1.cost && (
+                  <Grid item xs={12}>
+                    {/* <ActionButton
+                    action="coup1"
                     onClick={handleActionClick}
-                  />
-
-                  <ActionButton
-                    action="foreign_aid"
-                    onClick={handleActionClick}
-                  />
-                </Stack>
-              </Grid>
-            }
-            {/* Coup */}
-            {(gameState.players.find((p) => p.id === myUserId)?.coins ?? 0) >= ACTION_CARD_DATA.coup1.cost && (
-              <Grid item xs={12}>
-                {/* <ActionButton
-                action="coup1"
-                onClick={handleActionClick}
-                sx={{
-                  width: { xs: 70, sm: 85 },
-                }}
-              /> */}
-                <CoupCardItem
-                  onClick={() => handleActionClick("coup")}
-                />
-              </Grid>
-            )}
-          </Grid>
-        ) : (
-          <TextActionButtons
-            coins={gameState.players.find((p) => p.id === myUserId)?.coins ?? 0}
-            labels={ACTION_LABELS}
-            onSelect={handleActionClick}
-          />
-        )
-      )}
-
-      {/* اکشن یکی دیگه در انتظار پاسخ بقیه‌ست */}
-      {gameState.phase === "awaiting_response" && pending && (
-        <Paper sx={{ p: 2, mb: 2 }}>
-          <Typography variant="body2" gutterBottom>
-            {gameState.players.find((p) => p.id === pending.actorId)?.name} ادعای{" "}
-            {ACTION_LABELS[pending.action] || pending.action}
-            {pending.targetId && ` علیه ${gameState.players.find((p) => p.id === pending.targetId)?.name}`}
-            کرد
-          </Typography>
-
-          <AwaitingResponses
-            players={pending.awaitingResponseFrom
-              .map((id) => gameState.players.find((p) => p.id === id))
-              .filter(Boolean) as any}
-            respondedIds={Object.keys(pending.responses)}
-          />
-
-          {pending.actorId !== myUserId && pending.awaitingResponseFrom.includes(myUserId) && !pending.responses[myUserId] && (
-            <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
-              <Button size="small" variant="contained" onClick={() => respond("allow")}>قبول</Button>
-              {pending.claimedRole && (
-                <Button size="small" color="warning" variant="outlined" onClick={() => respond("challenge")}>چالش (بلوفه!)</Button>
-              )}
-              {["foreign_aid", "assassinate", "steal"].includes(pending.action) &&
-                (pending.action !== "assassinate" && pending.action !== "steal" || pending.targetId === myUserId) && (
-                  <Button size="small" color="error" variant="outlined" onClick={() => setBlockDialogOpen(true)}>
-                    بلاک می‌کنم
-                  </Button>
+                    sx={{
+                      width: { xs: 70, sm: 85 },
+                    }}
+                  /> */}
+                    <CoupCardItem
+                      onClick={() => handleActionClick("coup")}
+                    />
+                  </Grid>
                 )}
-            </Stack>
+              </Grid>
+            ) : (
+              <TextActionButtons
+                coins={myCoins}
+                labels={ACTION_LABELS}
+                onSelect={handleActionClick}
+              />
+            )
           )}
-        </Paper>
-      )}
 
-      {/* یکی block کرده، منتظر پاسخ بقیه به همون بلاک */}
-      {gameState.phase === "awaiting_block_response" && pending?.blockedBy && (
-        <Paper sx={{ p: 2, mb: 2 }}>
-          <Typography variant="body2" gutterBottom>
-            {gameState.players.find((p) => p.id === pending.blockedBy!.playerId)?.name} با ادعای{" "}
-            {ROLE_LABELS_FA[pending.blockedBy.claimedRole]} بلاک کرد
-          </Typography>
+          {/* اکشن یکی دیگه در انتظار پاسخ بقیه‌ست */}
+          {showResponsePanel && pending && (
+            <Paper sx={{ p: 1.5 }}>
+              <Typography variant="body2" gutterBottom>
+                {gameState.players.find((playerItem) => playerItem.id === pending.actorId)?.name} ادعای{" "}
+                {ACTION_LABELS[pending.action] || pending.action}
+                {pending.targetId && ` علیه ${gameState.players.find((playerItem) => playerItem.id === pending.targetId)?.name}`}
+                کرد
+              </Typography>
 
-          <AwaitingResponses
-            players={gameState.players.filter((p) => p.id !== pending.blockedBy!.playerId && p.isAlive)}
-            respondedIds={Object.keys(pending.blockChallengeResponses || {})}
-          />
+              <AwaitingResponses
+                players={pending.awaitingResponseFrom
+                  .map((awaitedId) => gameState.players.find((playerItem) => playerItem.id === awaitedId))
+                  .filter(Boolean) as any}
+                respondedIds={Object.keys(pending.responses)}
+              />
 
-          {pending.blockedBy.playerId !== myUserId && !pending.blockChallengeResponses?.[myUserId] && (
-            <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
-              <Button size="small" variant="contained" onClick={() => respondToBlock("allow")}>قبول</Button>
-              <Button size="small" color="warning" variant="outlined" onClick={() => respondToBlock("challenge")}>چالش (بلوفه!)</Button>
-            </Stack>
+              {pending.actorId !== myUserId && pending.awaitingResponseFrom.includes(myUserId) && !pending.responses[myUserId] && (
+                <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
+                  <Button size="small" variant="contained" onClick={() => handleRespond("allow")}>قبول</Button>
+                  {pending.claimedRole && (
+                    <Button size="small" color="warning" variant="outlined" onClick={() => handleRespond("challenge")}>چالش (بلوفه!)</Button>
+                  )}
+                  {["foreign_aid", "assassinate", "steal"].includes(pending.action) &&
+                    (pending.action !== "assassinate" && pending.action !== "steal" || pending.targetId === myUserId) && (
+                      <Button size="small" color="error" variant="outlined" onClick={() => setBlockDialogOpen(true)}>
+                        بلاک می‌کنم
+                      </Button>
+                    )}
+                </Stack>
+              )}
+            </Paper>
           )}
-        </Paper>
+
+          {/* یکی block کرده، منتظر پاسخ بقیه به همون بلاک */}
+          {showBlockResponsePanel && pending?.blockedBy && (
+            <Paper sx={{ p: 1.5 }}>
+              <Typography variant="body2" gutterBottom>
+                {gameState.players.find((playerItem) => playerItem.id === pending.blockedBy!.playerId)?.name} با ادعای{" "}
+                {ROLE_LABELS_FA[pending.blockedBy.claimedRole]} بلاک کرد
+              </Typography>
+
+              <AwaitingResponses
+                players={gameState.players.filter((playerItem) => playerItem.id !== pending.blockedBy!.playerId && playerItem.isAlive)}
+                respondedIds={Object.keys(pending.blockChallengeResponses || {})}
+              />
+
+              {pending.blockedBy.playerId !== myUserId && !pending.blockChallengeResponses?.[myUserId] && (
+                <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
+                  <Button size="small" variant="contained" onClick={() => handleRespondToBlock("allow")}>قبول</Button>
+                  <Button size="small" color="warning" variant="outlined" onClick={() => handleRespondToBlock("challenge")}>چالش (بلوفه!)</Button>
+                </Stack>
+              )}
+            </Paper>
+          )}
+
+          {/* وقتی اکشن یا پاسخی از من نمی‌خوان: وضعیت «منتظر فلانی» */}
+          {!showActionPicker && !showResponsePanel && !showBlockResponsePanel && (
+            <WaitingForPlayerPanel gameState={gameState} myUserId={myUserId} animated={isAnimated} />
+          )}
+        </Box>
       )}
 
       {/* دیالوگ انتخاب هدف برای اکشن‌هایی که نیاز به هدف دارن */}
       <Dialog open={!!targetDialogAction} onClose={() => setTargetDialogAction(null)}>
         <DialogTitle>انتخاب هدف</DialogTitle>
         <DialogContent>
-          <Select fullWidth value={selectedTarget} onChange={(e) => setSelectedTarget(e.target.value)}>
-            {otherAlivePlayers.map((p) => (
-              <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>
+          <Select fullWidth value={selectedTarget} onChange={(changeEvent) => setSelectedTarget(changeEvent.target.value)}>
+            {otherAlivePlayers.map((playerItem) => (
+              <MenuItem key={playerItem.id} value={playerItem.id}>{playerItem.name}</MenuItem>
             ))}
           </Select>
         </DialogContent>
@@ -646,7 +783,8 @@ export default function Room() {
         skins={mySkins}
       />
 
-      <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
+      {/* oldVersion: چت و لاگ قدیمی و ارسال پیام — جاش پنل کامنت‌ها (ReactionBar) */}
+      {/* <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
         <TextField
           fullWidth size="small" value={input} onChange={(e) => setInput(e.target.value)}
           placeholder="یه پیام بنویس" onKeyDown={(e) => e.key === "Enter" && handleSend()}
@@ -666,12 +804,13 @@ export default function Room() {
             <Typography key={i} variant="body2" sx={{ p: 0.5 }}>{line}</Typography>
           ))}
         </Paper>
-      )}
+      )} */}
       <BlockClaimDialog
         open={blockDialogOpen}
         options={pending ? BLOCKING_ROLES_FA[pending.action] || [] : []}
         onClose={() => setBlockDialogOpen(false)}
         onSelect={(role) => {
+          playSound("block");
           blockAction(role);
           setBlockDialogOpen(false);
         }}
@@ -732,8 +871,8 @@ export default function Room() {
         roles={privateState?.yourRoles}
         revealed={privateState?.yourRevealed}
         onClose={() => setSelfSwapPickerOpen(false)}
-        onSelect={(i) => {
-          sendAction("contessa_self", undefined, i);
+        onSelect={(cardIndex) => {
+          sendAction("contessa_self", undefined, cardIndex);
           setSelfSwapPickerOpen(false);
         }}
       />
@@ -785,9 +924,28 @@ export default function Room() {
           navigate("/");
         }}
       />
+
+      {/* نوار پایین: جای دکمه‌های شناور (کامنت و کارت‌ها) را رزرو می‌کند تا روی اکشن‌ها نیفتند؛ وسطش تعداد کارت‌های دسته */}
+      <Box sx={{ flexShrink: 0, height: BOTTOM_STRIP_HEIGHT, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        {showTable && (
+          <Typography variant="caption" color="text.secondary">
+            {gameState.deckCount} کارت در دسته
+          </Typography>
+        )}
+      </Box>
+
       {/* واکنش‌ها: fixed و بالاتر از دیالوگ‌ها، پس وسط همه‌ی مراحل کار می‌کنند */}
       <ReactionLayer reactions={reactions} myUserId={myUserId} preferences={reactionPreferences} />
       <ReactionBar onSend={sendReaction} preferences={reactionPreferences} onPreferencesChange={updateReactionPreferences} />
+      {/* دکمه‌ی کارت‌های من: کنار دکمه‌ی کامنت */}
+      {inHandNow && (
+        <MyCardsFloatingPanel
+          roles={privateState?.yourRoles}
+          revealed={privateState?.yourRevealed}
+          skins={mySkins}
+          roleLabels={ROLE_LABELS_FA}
+        />
+      )}
     </Container>
   );
 }

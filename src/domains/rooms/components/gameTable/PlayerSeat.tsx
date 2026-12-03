@@ -1,10 +1,11 @@
 import React from "react";
 import { Avatar, Box, Stack, Typography } from "@mui/material";
-import { motion } from "motion/react";
 import CoinStack from "./CoinStack";
 import { useAssets } from "context/AssetPreloadContext";
 import { CARD_BACK_PATH, cardImagePath, SkinSelection } from "shared/cardSkins";
 import { avatarGradient } from "shared/avatarGradient";
+import TurnAvatarRing from "./turnBanner/TurnAvatarRing";
+ // مسیر را با ساختار پروژه‌ات هماهنگ کن
 
 // const ROLE_IMAGES: Record<string, string> = {
 //   duke: "/assets/images/cards/minimal/duke.webp",
@@ -48,13 +49,8 @@ function AvatarBubble({
   const avatarLetter = player.name?.charAt(0) || "?";
   return (
     <Box sx={{ position: "relative", lineHeight: 0, flexShrink: 0, zIndex: 2 }}>
-      <motion.div
-        animate={isCurrentTurn ? { scale: [1, 1.045, 1] } : { scale: 1 }}
-        transition={
-          isCurrentTurn ? { duration: 1.6, repeat: Infinity, ease: "easeInOut" } : { duration: 0.2 }
-        }
-        style={{ borderRadius: "50%", display: "inline-block" }}
-      >
+      {/* نوبت این بازیکن: حلقه‌ای با رنگ خودش دور آواتار می‌چرخد */}
+      <TurnAvatarRing active={isCurrentTurn} color={player.color}>
         <Box
           sx={{
             borderRadius: "50%",
@@ -91,7 +87,7 @@ function AvatarBubble({
             {avatarLetter}
           </Avatar>
         </Box>
-      </motion.div>
+      </TurnAvatarRing>
 
       <Box
         sx={{

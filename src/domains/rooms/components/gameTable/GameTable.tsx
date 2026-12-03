@@ -1,4 +1,4 @@
-import React from "react";
+import React, { ReactNode } from "react";
 import { Box, Typography, useTheme } from "@mui/material";
 import PlayerSeat, { GameTablePlayer } from "./PlayerSeat";
 
@@ -6,6 +6,7 @@ interface GameTableProps {
   players: GameTablePlayer[];
   myUserId: string;
   currentTurnPlayerId: string;
+  overlay?: ReactNode; // بنر نوبت، انیمیشن کارت‌های اول دست و ...؛ وسط میز و بالای صندلی‌ها
 }
 
 const BOTTOM_GAP_DEGREES = 70;
@@ -31,7 +32,7 @@ function getTableRadiusPercent(playerCount: number): number {
   return TABLE_RADIUS_BY_PLAYER_COUNT[clamped];
 }
 
-export default function GameTable({ players, myUserId, currentTurnPlayerId }: GameTableProps) {
+export default function GameTable({ players, myUserId, currentTurnPlayerId, overlay }: GameTableProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
   // const CARD_DECK_IMAGE = "/assets/images/cards/minimal/card-deck.svg";
@@ -122,15 +123,15 @@ export default function GameTable({ players, myUserId, currentTurnPlayerId }: Ga
     <Box
       sx={{
         position: "relative",
-        width: "100%",
+        // اندازه از فضای باقی‌مانده‌ی والد (container) می‌آید: نه از عرض بیشتر می‌شود نه از ارتفاع
+        // (والد باید containerType: size داشته باشد)
+        // نسبت‌ها همان نسبت‌های قبلی: موبایل ۲ نفره عریض‌تر، بقیه مربع
+        "--table-ratio": { xs: playerCount === 2 ? 1.5 : 1, sm: 4 / 4.4, md: 1 },
+        width: "min(100cqw, calc(100cqh * var(--table-ratio)))",
+        aspectRatio: "var(--table-ratio)",
         // maxWidth: 760,
         mx: "auto",
-        py: 2,
-        mb: 2,
         boxSizing: "border-box",
-        // موبایل: باکس بلندتر از عریض (فضای عمودی بیشتر برای بازیکن بالا/پایین)
-        // دسکتاپ: نزدیک مربع، چون عرض کافیه
-        aspectRatio: { xs: playerCount === 2 ? "6 / 4" : "1/1", sm: "4 / 4.4", md: "1 / 1" },
         overflow: "visible",
         borderRadius: 4,
         background: isDark
@@ -253,6 +254,13 @@ export default function GameTable({ players, myUserId, currentTurnPlayerId }: Ga
           </Box>
         );
       })}
+
+      {/* لایه‌ی روی میز: بالاتر از صندلی‌ها، کلیک را رد می‌کند */}
+      {overlay && (
+        <Box sx={{ position: "absolute", inset: 0, zIndex: 40, pointerEvents: "none" }}>
+          {overlay}
+        </Box>
+      )}
     </Box>
   );
 }
