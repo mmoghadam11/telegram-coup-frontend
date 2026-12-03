@@ -11,7 +11,7 @@ const REASON_LABELS_FA: Record<string, string> = {
   coup: "کودتا کرد علیه",
   assassinated: "ترور کرد",
   anarchist: "با آنارشیست حمله کرد به",
-  lost_challenge: "چالش رو باخت:",
+  lost_challenge: "برنده چالش و بازنده چالش:",
 };
 
 interface Props {

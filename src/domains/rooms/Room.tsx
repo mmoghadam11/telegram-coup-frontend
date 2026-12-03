@@ -343,22 +343,6 @@ export default function Room() {
   return (
     // صفحه یک ستون است: هدر / میز (ظرف مربعی با اندازه‌ی ثابت) / ناحیه‌ی اکشن (ارتفاع خودکار) / نوار دکمه‌های شناور
     <Container maxWidth="sm" sx={{ display: "flex", flexDirection: "column", pt: 1, px: 1.5 }}>
-      {/* هدر فشرده */}
-      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.5, flexShrink: 0 }}>
-        <Typography variant="subtitle1" noWrap sx={{ minWidth: 0 }}>روم: {gameState.roomName || roomId}</Typography>
-        <Stack direction="row" alignItems="center" spacing={0.5}>
-          {showTimer && (
-            <CircleTimer deadlineAt={gameState.deadlineAt} totalMs={gameState.deadlineTotalMs} label={timerLabel} />
-          )}
-          <IconButton size="small" onClick={toggleMute} aria-label={muted ? "وصل کردن صدا" : "قطع صدا"}>
-            {muted ? <VolumeOff fontSize="small" /> : <VolumeUp fontSize="small" />}
-          </IconButton>
-          {/* کناره‌گیری، خروج، ریست و دیباگ داخل منو؛ فضای هدر آزاد می‌شود */}
-          <IconButton size="small" onClick={(clickEvent) => setMenuAnchor(clickEvent.currentTarget)} aria-label="منو">
-            <MoreVert fontSize="small" />
-          </IconButton>
-        </Stack>
-      </Stack>
       <Menu anchorEl={menuAnchor} open={!!menuAnchor} onClose={() => setMenuAnchor(null)}>
         {inHandNow && me?.isAlive && (
           <MenuItem disabled={!quietNow} onClick={() => { setMenuAnchor(null); fold(); }}>
@@ -481,17 +465,32 @@ export default function Room() {
 
         {/* oldVersion: بخش «کارت‌های شما» — جاش دکمه‌ی پشت کارت پایین صفحه (MyCardsFloatingPanel) */}
         {gameState.phase !== "waiting_for_players" && (
-          <Paper sx={{ p: 2, mb: 2 }}>
-            <Typography variant="subtitle2" gutterBottom>کارت‌های شما</Typography>
-            <Stack direction="row" spacing={1}>
-              {privateState?.yourRoles.map((role, i) => (
-                <Chip
-                  key={i}
-                  label={ROLE_LABELS_FA[role] || role}
-                  color={privateState.yourRevealed[i] ? "default" : "primary"}
-                  variant={privateState.yourRevealed[i] ? "outlined" : "filled"}
-                />
-              ))}
+          <Paper sx={{ p: 2, mb: 2, justifyContent: "space-between" }}>
+            <Box>
+              <Typography variant="subtitle1" noWrap sx={{ minWidth: 0 }}>روم: {gameState.roomName || roomId}</Typography>
+              <Typography variant="subtitle2" gutterBottom>کارت‌های شما</Typography>
+              <Stack direction="row" spacing={1}>
+                {privateState?.yourRoles.map((role, i) => (
+                  <Chip
+                    key={i}
+                    label={ROLE_LABELS_FA[role] || role}
+                    color={privateState.yourRevealed[i] ? "default" : "primary"}
+                    variant={privateState.yourRevealed[i] ? "outlined" : "filled"}
+                  />
+                ))}
+              </Stack>
+            </Box>
+            <Stack direction="row" alignItems="center" spacing={0.5}>
+              {showTimer && (
+                <CircleTimer deadlineAt={gameState.deadlineAt} totalMs={gameState.deadlineTotalMs} label={timerLabel} />
+              )}
+              <IconButton size="small" onClick={toggleMute} aria-label={muted ? "وصل کردن صدا" : "قطع صدا"}>
+                {muted ? <VolumeOff fontSize="small" /> : <VolumeUp fontSize="small" />}
+              </IconButton>
+              {/* کناره‌گیری، خروج، ریست و دیباگ داخل منو؛ فضای هدر آزاد می‌شود */}
+              <IconButton size="small" onClick={(clickEvent) => setMenuAnchor(clickEvent.currentTarget)} aria-label="منو">
+                <MoreVert fontSize="small" />
+              </IconButton>
             </Stack>
           </Paper>
         )}
