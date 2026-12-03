@@ -76,11 +76,13 @@ const ACTION_LABELS: Record<string, string> = {
 
 // فازهایی که «دست در جریان» نیست
 const NON_HAND_PHASES = ["waiting_for_players", "game_over", "restart_vote", "room_closed"];
-// ارتفاع ثابت ناحیه‌ی اکشن پایین صفحه؛ ثابت بودنش جلوی پریدن میز بین فازها را می‌گیرد
-const ACTION_DOCK_HEIGHT = "clamp(160px, 28dvh, 240px)";
+// عرض ظرف مربعی میز: کل عرض، ولی نه بیشتر از نصف ارتفاع صفحه تا اکشن‌ها زیرش جا شوند
+const TABLE_BOX_WIDTH = "min(100%, 50dvh)";
 // فضای رزرو برای دکمه‌های شناور پایین (کامنت و کارت‌ها)
 const BOTTOM_STRIP_HEIGHT = 56;
-const HAND_INTRO_DURATION_MS = 3000;
+// کارت‌های ابتدای دست: کل مدت نمایش، و لحظه‌ی صدای ظاهر شدن هر کارت (با CARD_DELAY_STEP_S در HandIntroOverlay هماهنگ)
+const HAND_INTRO_DURATION_MS = 4600;
+const HAND_INTRO_CARD_SOUND_DELAYS_MS = [200, 1100];
 
 export default function Room() {
   const { playRevealSound, startAnarchistLoop, stopAnarchistLoop, playSound, muted, toggleMute } = useCardPreload();
@@ -186,22 +188,23 @@ export default function Room() {
   const myCoinsForSounds = myPlayerForSounds?.coins;
   const myCardCountForSounds = myPlayerForSounds?.roleCount;
 
-  // شروع دست: دو کارت خودمان روی میز fade in/out می‌شود
-  const wasHandRunningRef = useRef<boolean | null>(null);
-  const handIntroTimeoutRef = useRef<number>();
+  // شروع دست: کارت‌های خودمان یکی‌یکی روی میز ظاهر می‌شوند. به‌جای «گذار حالت»، به این وابسته است که
+  // دست در جریان باشد و کارت‌هایم رسیده باشند؛ یک‌بار برای هر دست. با خروج از دست دوباره آماده می‌شود
+  const handIntroShownRef = useRef(false);
+  const handIntroTimeoutIdsRef = useRef<number[]>([]);
+  const myRoleCount = privateState?.yourRoles?.length ?? 0;
   useEffect(() => {
     if (!loaded) return;
-    const wasHandRunning = wasHandRunningRef.current;
-    wasHandRunningRef.current = handIsRunning;
-    // فقط گذار «دست در جریان نبود → شد»؛ باز کردن صفحه وسط بازی انیمیشن نمی‌خواهد
-    if (wasHandRunning === false && handIsRunning) {
-      setShowHandIntro(true);
-      playSound("cardDeal");
-      window.clearTimeout(handIntroTimeoutRef.current);
-      handIntroTimeoutRef.current = window.setTimeout(() => setShowHandIntro(false), HAND_INTRO_DURATION_MS);
-    }
-  }, [handIsRunning, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => window.clearTimeout(handIntroTimeoutRef.current), []);
+    if (!handIsRunning) { handIntroShownRef.current = false; return; }
+    if (handIntroShownRef.current || myRoleCount === 0) return;
+    handIntroShownRef.current = true;
+    setShowHandIntro(true);
+    HAND_INTRO_CARD_SOUND_DELAYS_MS.forEach((soundDelayMs) =>
+      handIntroTimeoutIdsRef.current.push(window.setTimeout(() => playSound("cardDeal"), soundDelayMs)));
+    handIntroTimeoutIdsRef.current.push(window.setTimeout(() => setShowHandIntro(false), HAND_INTRO_DURATION_MS));
+  }, [handIsRunning, myRoleCount, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+  // timeoutها فقط موقع خروج از صفحه پاک می‌شوند؛ پاک‌کردنشان با تغییر dependencyها انیمیشن را نصفه قطع می‌کرد
+  useEffect(() => () => handIntroTimeoutIdsRef.current.forEach((timeoutId) => window.clearTimeout(timeoutId)), []);
 
   // بنر «نوبت شماست»: با شروع نوبت اکشن من؛ اگر انیمیشن کارت‌های اول دست در حال پخش است، بعد از آن می‌آید
   useEffect(() => {
@@ -213,21 +216,25 @@ export default function Room() {
     if (turnBannerVisible) playSound("yourTurn");
   }, [turnBannerVisible]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // صدای سکه: افزایش سکه‌ی خودم (ممکنه موقع ریست سکه‌ها در شروع دست هم یک‌بار بپخشه)
+  // صدای سکه: فقط وقتی دست در جریان است. خارج از دست، مقدار قبلی ریست می‌شود تا
+  // افزایش سکه‌ها در شروع دست (۰ به ۲) صدا ندهد
   const previousCoinsRef = useRef<number | undefined>(undefined);
   useEffect(() => {
+    if (!handIsRunning || showHandIntro) { previousCoinsRef.current = undefined; return; }
     const previousCoins = previousCoinsRef.current;
     previousCoinsRef.current = myCoinsForSounds;
     if (previousCoins !== undefined && myCoinsForSounds !== undefined && myCoinsForSounds > previousCoins) playSound("coin");
-  }, [myCoinsForSounds]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [myCoinsForSounds, handIsRunning, showHandIntro]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // صدای از دست دادن کارت: تعداد کارت‌های زنده‌ی خودم کم شد
+  // صدای از دست دادن کارت: فقط وسط دست. با پایان بازی کارت‌های همه خالی می‌شود و نباید صدا بدهد.
+  // (باخت آخرین کارت هم با همین پایان بازی همزمان است، پس برایش صدای lose می‌آید)
   const previousCardCountRef = useRef<number | undefined>(undefined);
   useEffect(() => {
+    if (!handIsRunning) { previousCardCountRef.current = undefined; return; }
     const previousCardCount = previousCardCountRef.current;
     previousCardCountRef.current = myCardCountForSounds;
     if (previousCardCount !== undefined && myCardCountForSounds !== undefined && myCardCountForSounds < previousCardCount) playSound("cardLost");
-  }, [myCardCountForSounds]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [myCardCountForSounds, handIsRunning]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // صدای پایان بازی
   useEffect(() => {
@@ -334,11 +341,8 @@ export default function Room() {
   const showBlockResponsePanel = gameState.phase === "awaiting_block_response" && !!pending?.blockedBy;
 
   return (
-    // کل صفحه یک ستون با ارتفاع ثابت است: هدر / میز (انعطاف‌پذیر) / ناحیه‌ی اکشن / نوار دکمه‌های شناور
-    <Container
-      maxWidth="sm"
-      sx={{ height: "100dvh", display: "flex", flexDirection: "column", overflow: "hidden", pt: 1, px: 1.5 }}
-    >
+    // صفحه یک ستون است: هدر / میز (ظرف مربعی با اندازه‌ی ثابت) / ناحیه‌ی اکشن (ارتفاع خودکار) / نوار دکمه‌های شناور
+    <Container maxWidth="sm" sx={{ display: "flex", flexDirection: "column", pt: 1, px: 1.5 }}>
       {/* هدر فشرده */}
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.5, flexShrink: 0 }}>
         <Typography variant="subtitle1" noWrap sx={{ minWidth: 0 }}>روم: {gameState.roomName || roomId}</Typography>
@@ -448,16 +452,14 @@ export default function Room() {
         }}
       />
 
-      {/* ناحیه‌ی اصلی: میز، یا (قبل/بعد از بازی) پنل‌های لابی و پایان بازی که ممکنه بلندتر باشن و اسکرول داشته باشن */}
+      {/* ناحیه‌ی اصلی: میز در یک ظرف مربعی با اندازه‌ی ثابت (GameTable همه‌ی آن را پر می‌کند)؛
+          در بقیه‌ی فازها (لابی، پایان بازی، حالت متنی) محتوا آزادانه جاری می‌شود */}
       <Box
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          ...(showTable && isAnimated
-            // میز: containerType باعث می‌شه GameTable اندازه‌اش رو از همین فضا بگیره
-            ? { containerType: "size", display: "flex", alignItems: "center", justifyContent: "center" }
-            : { overflowY: "auto" }),
-        }}
+        sx={
+          showTable && isAnimated
+            ? { width: TABLE_BOX_WIDTH, mx: "auto", flexShrink: 0 }
+            : undefined
+        }
       >
         {gameState.phase === "waiting_for_players" && gameState.creatorId === myUserId && (
           <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
@@ -477,7 +479,7 @@ export default function Room() {
             players={gameState.players}
           />}
 
-        {/* oldVersion: بخش «کارت‌های شما» — جاش دکمه‌ی 🃏 پایین صفحه (MyCardsFloatingPanel) */}
+        {/* oldVersion: بخش «کارت‌های شما» — جاش دکمه‌ی پشت کارت پایین صفحه (MyCardsFloatingPanel) */}
         {/* {gameState.phase !== "waiting_for_players" && (
           <Paper sx={{ p: 2, mb: 2 }}>
             <Typography variant="subtitle2" gutterBottom>کارت‌های شما</Typography>
@@ -533,7 +535,13 @@ export default function Room() {
               }
               overlay={
                 <>
-                  <HandIntroOverlay visible={showHandIntro} roles={privateState?.yourRoles} skins={mySkins} reduce={reduceMotion} />
+                  <HandIntroOverlay
+                    visible={showHandIntro}
+                    roles={privateState?.yourRoles}
+                    roleLabels={ROLE_LABELS_FA}
+                    skins={mySkins}
+                    reduce={reduceMotion}
+                  />
                   <YourTurnBanner visible={turnBannerVisible} reduce={reduceMotion} onHidden={() => setShowTurnBanner(false)} />
                 </>
               }
@@ -588,9 +596,9 @@ export default function Room() {
         </Stack>
       )} */}
 
-      {/* ناحیه‌ی اکشن/پاسخ پایین صفحه با ارتفاع ثابت */}
+      {/* ناحیه‌ی اکشن/پاسخ زیر میز؛ ارتفاعش به محتوا بستگی دارد (بدون اسکرول داخلی) */}
       {showTable && (
-        <Box sx={{ flexShrink: 0, height: ACTION_DOCK_HEIGHT, overflowY: "auto", mt: 0.5 }}>
+        <Box sx={{ flexShrink: 0, mt: 0.5 }}>
           {showActionPicker && (
             isAnimated ? (
               <Grid container spacing={1}>
@@ -598,7 +606,6 @@ export default function Room() {
                 {myCoins < 10 &&
                   <Grid item xs={7}>
                     <ActionCarousel
-                      height={ACTION_DOCK_HEIGHT}
                       actions={Object.keys(ACTION_CARD_DATA)
                         .filter((action) => {
                           if (["income", "foreign_aid", "coup", "coup1"].includes(action)) {
@@ -620,7 +627,7 @@ export default function Room() {
                     <Stack
                       direction="column"
                       spacing={1}
-                      sx={{ height: ACTION_DOCK_HEIGHT, width: "100%" }}>
+                      sx={{ height: "100%" }}>
                       <ActionButton
                         action="income"
                         onClick={handleActionClick}
@@ -937,7 +944,7 @@ export default function Room() {
       {/* واکنش‌ها: fixed و بالاتر از دیالوگ‌ها، پس وسط همه‌ی مراحل کار می‌کنند */}
       <ReactionLayer reactions={reactions} myUserId={myUserId} preferences={reactionPreferences} />
       <ReactionBar onSend={sendReaction} preferences={reactionPreferences} onPreferencesChange={updateReactionPreferences} />
-      {/* دکمه‌ی کارت‌های من: کنار دکمه‌ی کامنت */}
+      {/* دکمه‌ی کارت‌های من (پشت کارت): کنار دکمه‌ی کامنت */}
       {inHandNow && (
         <MyCardsFloatingPanel
           roles={privateState?.yourRoles}

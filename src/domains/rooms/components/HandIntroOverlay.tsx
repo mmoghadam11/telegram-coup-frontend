@@ -1,35 +1,68 @@
-import { Box } from '@mui/material'
-import { motion } from 'motion/react'
+import { Box, Typography } from '@mui/material'
+import { AnimatePresence, motion } from 'motion/react'
 import { useAssets } from 'context/AssetPreloadContext'
 import { cardImagePath, SkinSelection } from 'shared/cardSkins'
 
 interface HandIntroOverlayProps {
   visible: boolean
-  roles?: string[]          // privateState.yourRoles
+  roles?: string[]                      // privateState.yourRoles
+  roleLabels: Record<string, string>    // نام فارسی نقش‌ها
   skins?: SkinSelection
   reduce: boolean
 }
 
-const CARD_DELAY_STEP_S = 0.35   // فاصله‌ی ورود کارت دوم از اول
-const INTRO_DURATION_S = 2.6     // طول کل انیمیشن هر کارت (Room بعد از ~۳ ثانیه visible را false می‌کند)
+const FIRST_CARD_DELAY_S = 0.2
+const CARD_DELAY_STEP_S = 0.9     // فاصله‌ی ظاهر شدن هر کارت از قبلی (با HAND_INTRO_CARD_SOUND_DELAYS_MS در Room هماهنگ است)
+const GOLD = '#f5c451'
+const GOLD_LIGHT = '#fff3c4'
 
-export default function HandIntroOverlay({ visible, roles, skins, reduce }: HandIntroOverlayProps) {
+export default function HandIntroOverlay({ visible, roles, roleLabels, skins, reduce }: HandIntroOverlayProps) {
   const { src } = useAssets()
-  if (!visible || !roles?.length) return null
 
   return (
-    <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1.5, pointerEvents: 'none' }}>
-      {roles.map((role, cardIndex) => (
-        <motion.img
-          key={cardIndex}
-          src={src(cardImagePath(role, skins))}
-          alt={role}
-          initial={reduce ? false : { opacity: 0, y: 26, scale: 0.85 }}
-          animate={reduce ? { opacity: 1 } : { opacity: [0, 1, 1, 0], y: [26, 0, 0, -10], scale: [0.85, 1, 1, 0.95] }}
-          transition={{ duration: INTRO_DURATION_S, times: [0, 0.2, 0.8, 1], delay: cardIndex * CARD_DELAY_STEP_S, ease: 'easeOut' }}
-          style={{ width: 'clamp(64px, 20%, 96px)', borderRadius: 8, boxShadow: '0 8px 22px rgba(0,0,0,.6)', border: '1px solid rgba(255,255,255,.5)' }}
-        />
-      ))}
-    </Box>
+    <AnimatePresence>
+      {visible && !!roles?.length && (
+        <motion.div
+          key="hand-intro"
+          exit={{ opacity: 0, y: -12, transition: { duration: 0.5 } }}
+          style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, pointerEvents: 'none' }}
+        >
+          {roles.map((role, cardIndex) => {
+            const cardDelay = FIRST_CARD_DELAY_S + cardIndex * CARD_DELAY_STEP_S
+            return (
+              <Box key={cardIndex} sx={{ width: 'clamp(70px, 22%, 104px)', textAlign: 'center' }}>
+                <motion.img
+                  src={src(cardImagePath(role, skins))}
+                  alt={roleLabels[role] || role}
+                  initial={reduce ? false : { opacity: 0, scale: 0.4, y: 30, rotate: cardIndex % 2 ? 8 : -8 }}
+                  animate={{ opacity: 1, scale: 1, y: 0, rotate: cardIndex % 2 ? 3 : -3 }}
+                  transition={{ type: 'spring', stiffness: 240, damping: 15, delay: reduce ? 0 : cardDelay }}
+                  style={{
+                    width: '100%', borderRadius: 8, display: 'block',
+                    border: `1.5px solid ${GOLD}`,
+                    boxShadow: `0 0 18px rgba(245,196,81,.75), 0 8px 22px rgba(0,0,0,.6)`,
+                  }}
+                />
+                {/* اسم نقش، کمی بعد از خود کارت */}
+                <motion.div
+                  initial={reduce ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: reduce ? 0 : cardDelay + 0.35, duration: 0.4 }}
+                >
+                  <Typography
+                    sx={{
+                      mt: 0.75, fontWeight: 900, fontSize: 13, lineHeight: 1.3,
+                      color: GOLD_LIGHT, textShadow: `0 0 8px ${GOLD}, 0 2px 4px rgba(0,0,0,.8)`,
+                    }}
+                  >
+                    {roleLabels[role] || role}
+                  </Typography>
+                </motion.div>
+              </Box>
+            )
+          })}
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }

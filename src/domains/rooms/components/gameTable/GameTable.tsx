@@ -126,9 +126,15 @@ export default function GameTable({ players, myUserId, currentTurnPlayerId, over
         // اندازه از فضای باقی‌مانده‌ی والد (container) می‌آید: نه از عرض بیشتر می‌شود نه از ارتفاع
         // (والد باید containerType: size داشته باشد)
         // نسبت‌ها همان نسبت‌های قبلی: موبایل ۲ نفره عریض‌تر، بقیه مربع
-        "--table-ratio": { xs: playerCount === 2 ? 1.5 : 1, sm: 4 / 4.4, md: 1 },
-        width: "min(100cqw, calc(100cqh * var(--table-ratio)))",
-        aspectRatio: "var(--table-ratio)",
+        // "--table-ratio": { xs: playerCount === 2 ? 1.5 : 1, sm: 4 / 4.4, md: 1 },
+        // width: "min(100cqw, calc(100cqh * var(--table-ratio)))",
+        // aspectRatio: "var(--table-ratio)",
+
+
+        // همیشه مربع و به اندازه‌ی کل ظرف بیرونی؛ اندازه‌ی ظرف را Room تعیین می‌کند.
+        // اندازه‌ی خود میز چوبی با تعداد بازیکن عوض می‌شود (TABLE_RADIUS_BY_PLAYER_COUNT)
+        width: "100%",
+        aspectRatio: "1 / 1",
         // maxWidth: 760,
         mx: "auto",
         boxSizing: "border-box",
