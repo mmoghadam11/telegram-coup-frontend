@@ -465,7 +465,7 @@ export default function Room() {
 
         {/* oldVersion: بخش «کارت‌های شما» — جاش دکمه‌ی پشت کارت پایین صفحه (MyCardsFloatingPanel) */}
         {gameState.phase !== "waiting_for_players" && (
-          <Paper sx={{ p: 2, mb: 2, justifyContent: "space-between" , display:"flex"}}>
+          <Paper sx={{ p: 2, mb: 2, justifyContent: "space-between", display: "flex" }}>
             <Box>
               <Typography variant="subtitle2" gutterBottom>کارت‌های شما</Typography>
               <Stack direction="row" spacing={1}>
@@ -479,19 +479,22 @@ export default function Room() {
                 ))}
               </Stack>
             </Box>
-            <Stack direction="row" alignItems="center" spacing={0.5}>
-              <Typography variant="subtitle1" noWrap sx={{ minWidth: 0 }}>روم: {gameState.roomName || roomId}</Typography>
-              {showTimer && (
-                <CircleTimer deadlineAt={gameState.deadlineAt} totalMs={gameState.deadlineTotalMs} label={timerLabel} />
-              )}
-              <IconButton size="small" onClick={toggleMute} aria-label={muted ? "وصل کردن صدا" : "قطع صدا"}>
-                {muted ? <VolumeOff fontSize="small" /> : <VolumeUp fontSize="small" />}
-              </IconButton>
-              {/* کناره‌گیری، خروج، ریست و دیباگ داخل منو؛ فضای هدر آزاد می‌شود */}
-              <IconButton size="small" onClick={(clickEvent) => setMenuAnchor(clickEvent.currentTarget)} aria-label="منو">
-                <MoreVert fontSize="small" />
-              </IconButton>
-            </Stack>
+            <Box>
+              <Typography variant="subtitle1" noWrap sx={{ minWidth: 0 }}>میز: {gameState.roomName || roomId}</Typography>
+              <Stack direction="row" alignItems="center" spacing={0.5}>
+                {showTimer && (
+                  <CircleTimer deadlineAt={gameState.deadlineAt} totalMs={gameState.deadlineTotalMs} label={timerLabel} />
+                )}
+                <IconButton size="small" onClick={toggleMute} aria-label={muted ? "وصل کردن صدا" : "قطع صدا"}>
+                  {muted ? <VolumeOff fontSize="small" /> : <VolumeUp fontSize="small" />}
+                </IconButton>
+                {/* کناره‌گیری، خروج، ریست و دیباگ داخل منو؛ فضای هدر آزاد می‌شود */}
+                <IconButton size="small" onClick={(clickEvent) => setMenuAnchor(clickEvent.currentTarget)} aria-label="منو">
+                  <MoreVert fontSize="small" />
+                </IconButton>
+              </Stack>
+            </Box>
+
           </Paper>
         )}
 
