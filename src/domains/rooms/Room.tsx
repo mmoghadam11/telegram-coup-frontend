@@ -480,7 +480,7 @@ export default function Room() {
           />}
 
         {/* oldVersion: بخش «کارت‌های شما» — جاش دکمه‌ی پشت کارت پایین صفحه (MyCardsFloatingPanel) */}
-        {/* {gameState.phase !== "waiting_for_players" && (
+        {gameState.phase !== "waiting_for_players" && (
           <Paper sx={{ p: 2, mb: 2 }}>
             <Typography variant="subtitle2" gutterBottom>کارت‌های شما</Typography>
             <Stack direction="row" spacing={1}>
@@ -494,7 +494,7 @@ export default function Room() {
               ))}
             </Stack>
           </Paper>
-        )} */}
+        )}
 
         {/* <Paper variant="outlined" sx={{ mb: 2 }}>
           <List dense>
