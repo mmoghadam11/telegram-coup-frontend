@@ -482,7 +482,7 @@ export default function Room() {
             </Box>
             <Box>
               <Typography variant="subtitle1" noWrap sx={{ minWidth: 0 }}>میز: {gameState.roomName || roomId}</Typography>
-              <Stack direction="row" alignItems="center" spacing={0.5}>
+              <Stack direction="row" alignItems="center" spacing={0.5} justifyContent={"flex-end"}>
                 {showTimer && (
                   <CircleTimer deadlineAt={gameState.deadlineAt} totalMs={gameState.deadlineTotalMs} label={timerLabel} />
                 )}
