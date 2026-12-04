@@ -72,7 +72,7 @@ export default function ActionButton({
           <Typography
             sx={{
               fontSize: { xs: 8, sm: 9 },
-              color: "rgba(255,255,255,.65)",
+              color: "rgba(9, 255, 0, 0.65)",
               lineHeight: 1.2,
               mt: 0.3,
             }}

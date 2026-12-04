@@ -1,9 +1,9 @@
 export const ACTION_CARD_DATA: Record<string, { image: string; title: string; description: string; cost: number }> = {
-  income: { image: "/assets/images/cards/minimal/income.webp", title: "درآمد", description: "یک سکه از بانک", cost: 0 },
-  foreign_aid: { image: "/assets/images/cards/minimal/aid.webp", title: "کمک خارجی", description: "دو سکه از بانک(قابل بلاک)", cost: 0 },
+  income: { image: "/assets/images/cards/minimal/income.webp", title: "درآمد", description: "+1 سکه از بانک", cost: 0 },
+  foreign_aid: { image: "/assets/images/cards/minimal/aid.webp", title: "کمک خارجی", description: "+2 سکه از بانک(قابل بلاک)", cost: 0 },
   coup: { image: "/assets/images/cards/minimal/coup.png", title: "کودتا", description: "کودتا با ۷ سکه", cost: 7 },
   coup1: { image: "/assets/images/cards/minimal/coup1.webp", title: "کودتا", description: "کودتا با ۷ سکه", cost: 7 },
-  tax: { image: "/assets/images/cards/minimal/duke.webp", title: "مالیات (بزرگ‌زاده)", description: "3 سکه از بانک بردار", cost: 0 },
+  tax: { image: "/assets/images/cards/minimal/duke.webp", title: "مالیات (بزرگ‌زاده)", description: "+3 سکه از بانک", cost: 0 },
   assassinate: { image: "/assets/images/cards/minimal/assassin.webp", title: "ترور (قاتل)", description: "قتل با ۳ سکه", cost: 3 },
   steal: { image: "/assets/images/cards/minimal/captain.webp", title: "باجگیری (فرمانده)", description: "باجگیری ۲سکه", cost: 0 },
   exchange: { image: "/assets/images/cards/minimal/ambassador.webp", title: "تعویض (سفیر)", description: "سفارت کارت‌ها", cost: 0 },
