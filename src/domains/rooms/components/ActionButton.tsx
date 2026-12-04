@@ -5,12 +5,14 @@ interface ActionButtonProps {
   action: string;
   onClick: (action: string) => void;
   sx?: any;
+  compact?: boolean; // وقتی سه دکمه زیر هم هستند (کودتای ۷ تا ۹ سکه)
 }
 
 export default function ActionButton({
   action,
   onClick,
   sx,
+  compact = false,
 }: ActionButtonProps) {
   const data = ACTION_CARD_DATA[action];
 
@@ -19,9 +21,9 @@ export default function ActionButton({
       onClick={() => onClick(action)}
       sx={{
         // minWidth: { xs: 150, sm: 180 },
-        minHeight: 55,
+        minHeight: compact ? 40 : 55,
         px: 1,
-        py: 0.5,
+        py: compact ? 0.25 : 0.5,
         borderRadius: 2,
         background: "rgba(0,0,0,.35)",
         border: "1px solid rgba(255,255,255,.12)",
@@ -42,9 +44,12 @@ export default function ActionButton({
         alt={data.title}
         sx={{
         //   width: 34,
-          width: 40,
         //   aspectRatio:"3/4",
         //   height: 46,
+          // نسبت تصاویر ۸۳۲×۱۲۴۸ است؛ در حالت compact با ارتفاع ثابت، عرض از نسبت می‌آید
+          ...(compact
+            ? { height: 34, width: "auto", aspectRatio: "832 / 1248" }
+            : { width: 40, aspectRatio: "832 / 1248" }),
           objectFit: "cover",
           borderRadius: 0.7,
           flexShrink: 0,
@@ -63,16 +68,18 @@ export default function ActionButton({
           {data.title}
         </Typography>
 
-        <Typography
-          sx={{
-            fontSize: { xs: 8, sm: 9 },
-            color: "rgba(255,255,255,.65)",
-            lineHeight: 1.2,
-            mt: 0.3,
-          }}
-        >
-          {data.description}
-        </Typography>
+        {!compact && (
+          <Typography
+            sx={{
+              fontSize: { xs: 8, sm: 9 },
+              color: "rgba(255,255,255,.65)",
+              lineHeight: 1.2,
+              mt: 0.3,
+            }}
+          >
+            {data.description}
+          </Typography>
+        )}
       </Box>
     </ListItemButton>
   );

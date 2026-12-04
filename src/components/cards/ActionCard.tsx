@@ -16,6 +16,8 @@ interface Props extends ActionCardData {
   onClick: (action: string) => void;
   skins?: SkinSelection;
 }
+// ابعاد تصاویر کارت‌ها: ۸۳۲×۱۲۴۸ (نسبت ۲ به ۳)
+export const ACTION_CARD_ASPECT_RATIO = "832 / 1248";
 
 export default function ActionCard({ action, image, title, description, disabled, onClick , skins}: Props) {
    const { src } = useAssets();
@@ -28,6 +30,7 @@ export default function ActionCard({ action, image, title, description, disabled
         flex: "0 0 50%",
         borderRadius: "10px",
         position: "relative",
+        aspectRatio: ACTION_CARD_ASPECT_RATIO,
         width: "100%",
         cursor: disabled ? "default" : "pointer",
         // opacity: disabled ? 0.45 : 1,
