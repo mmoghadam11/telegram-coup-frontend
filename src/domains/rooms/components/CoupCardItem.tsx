@@ -8,6 +8,8 @@ import { ACTION_CARD_DATA } from "shared/constants/actionCards";
 interface Props extends Omit<ListItemButtonProps, "onClick"> {
   onClick?: () => void;
   aspectRatio?: string;
+  /** wide: کارت پهن (کودتای اجباری)  |  compact: دکمه‌ی کوتاه کنار اکشن‌های دیگر (۷ تا ۹ سکه) */
+  variant?: "wide" | "compact";
   shine?: boolean;
   shineDuration?: number;
   shineDelay?: number;
@@ -23,6 +25,7 @@ const COUP_DATA = ACTION_CARD_DATA.coup1;
 export default function CoupCardItem({
   onClick,
   aspectRatio = "16/9",
+  variant = "wide",
   shine = true,
   shineDuration = 1.6,
   shineDelay = 2.4,
@@ -32,6 +35,7 @@ export default function CoupCardItem({
   sx,
   ...rest
 }: Props) {
+  const isCompact = variant === "compact";
   // نصف ضخامت shine (برای محاسبه‌ی شروع/پایان gradient)
   const half = (shineThickness * 100) / 2;
   const start = 50 - half;
@@ -45,8 +49,11 @@ export default function CoupCardItem({
         borderRadius: 2,
         overflow: "hidden",
         p: 0,
-        aspectRatio,
-        minHeight: 90,
+        // compact: ارتفاع را والد (ستون اکشن‌ها) تقسیم می‌کند؛ wide: نسبت ثابت
+        ...(isCompact ? { flex: 1, minHeight: 40 } : { aspectRatio, minHeight: 90 }),
+        // قاب و درخشش طلایی: کودتا بین اکشن‌ها خاص دیده شود
+        border: "1.5px solid #fff3c4",
+        boxShadow: "0 0 12px rgba(245,196,81,.6)",
         "&:hover .coup-bg": { transform: "scale(1.05)" },
         "&:hover .coup-overlay": { opacity: overlayOpacity - 0.15 },
         ...sx,
@@ -124,35 +131,38 @@ export default function CoupCardItem({
       <Stack
         direction="row"
         alignItems="center"
-        spacing={1.5}
+        spacing={isCompact ? 1 : 1.5}
         sx={{
           position: "relative",
           zIndex: 1,
           width: "100%",
-          p: 1.5,
+          p: isCompact ? 0.75 : 1.5,
           color: "common.white",
         }}
       >
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography
-            variant="subtitle1"
+            variant={isCompact ? "subtitle2" : "subtitle1"}
             fontWeight="bold"
             noWrap
-            sx={{ textShadow: "0 1px 4px rgba(0,0,0,0.8)", mb: 0.25 }}
+            sx={{ textShadow: "0 1px 4px rgba(0,0,0,0.8)", mb: isCompact ? 0 : 0.25 }}
           >
             {COUP_DATA.title}
           </Typography>
-          <Typography
-            variant="caption"
-            noWrap
-            sx={{
-              display: "block",
-              color: "rgba(255,255,255,0.85)",
-              textShadow: "0 1px 4px rgba(0,0,0,0.8)",
-            }}
-          >
-            {COUP_DATA.description}
-          </Typography>
+          {/* توضیح فقط در حالت پهن؛ compact جایش را ندارد */}
+          {!isCompact && (
+            <Typography
+              variant="caption"
+              noWrap
+              sx={{
+                display: "block",
+                color: "rgba(255,255,255,0.85)",
+                textShadow: "0 1px 4px rgba(0,0,0,0.8)",
+              }}
+            >
+              {COUP_DATA.description}
+            </Typography>
+          )}
         </Box>
 
         <Chip
@@ -161,6 +171,7 @@ export default function CoupCardItem({
           sx={{
             flexShrink: 0,
             fontWeight: "bold",
+            ...(isCompact && { height: 20, fontSize: 11 }),
             bgcolor: "rgba(255, 215, 100, 0.9)",
             color: "rgba(0,0,0,0.9)",
             border: "1px solid rgba(255,255,255,0.3)",
