@@ -1,331 +1,130 @@
-import React, { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ReactNode, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
-  Container, Typography, Tabs, Tab, IconButton, Dialog, DialogTitle,
-  DialogContent, DialogActions, TextField, Button, Select, MenuItem, Avatar, Alert,
+  alpha, Box, ButtonBase, Container, Drawer, List, ListItemButton, ListItemIcon, ListItemText, Typography,
+  useMediaQuery, useTheme,
 } from "@mui/material";
-import EditIcon from "@mui/icons-material/Edit";
-import DeleteIcon from "@mui/icons-material/Delete";
-import { GridColDef } from "@mui/x-data-grid";
-import { useAuth } from "hooks/useAuth";
-import TavanaDataGrid from "components/dataGrid/TavanaDataGrid";
-import { PAGINATION_DEFAULT_VALUE } from "shared/paginationValue";
-import { Send } from "@mui/icons-material";
+import DashboardRounded from "@mui/icons-material/DashboardRounded";
+import PeopleAltRounded from "@mui/icons-material/PeopleAltRounded";
+import MeetingRoomRounded from "@mui/icons-material/MeetingRoomRounded";
+import DnsRounded from "@mui/icons-material/DnsRounded";
+import EmojiEmotionsRounded from "@mui/icons-material/EmojiEmotionsRounded";
+import SmartToyRounded from "@mui/icons-material/SmartToyRounded";
+import MoreHorizRounded from "@mui/icons-material/MoreHorizRounded";
+
+import AdminUsersTab from "./pages/users/AdminUsersTab";
+import AdminRoomsTab from "./pages/rooms/AdminRoomsTab";
+import AdminServerTab from "./pages/server/AdminServerTab";
 import ReactionsAdminTab from "./pages/ReactionsAdminTab";
 import BotCommentsAdminTab from "./pages/bot/BotCommentsAdminTab";
+import { GlassBackdrop, glassOverlayProps, glassPaperSx, glassScopeSx, glassSurfaceSx } from "./glass/adminGlass";
+import AdminDashboardTab from "./dashboard/AdminDashboardTab";
+
+interface AdminSection {
+  key: string;
+  label: string;
+  icon: ReactNode;
+  inBottomBar: boolean;   // در نوار پایین موبایل؛ بقیه داخل «بیشتر»
+  render: () => ReactNode;
+}
+
+const ADMIN_SECTIONS: AdminSection[] = [
+  { key: "dashboard", label: "داشبورد", icon: <DashboardRounded />, inBottomBar: true, render: () => <AdminDashboardTab /> },
+  { key: "users", label: "کاربران", icon: <PeopleAltRounded />, inBottomBar: true, render: () => <AdminUsersTab /> },
+  { key: "rooms", label: "روم‌ها", icon: <MeetingRoomRounded />, inBottomBar: true, render: () => <AdminRoomsTab /> },
+  { key: "server", label: "سرور", icon: <DnsRounded />, inBottomBar: true, render: () => <AdminServerTab /> },
+  { key: "reactions", label: "واکنش‌ها", icon: <EmojiEmotionsRounded />, inBottomBar: false, render: () => <ReactionsAdminTab /> },
+  { key: "bot", label: "کامنت ربات‌ها", icon: <SmartToyRounded />, inBottomBar: false, render: () => <BotCommentsAdminTab /> },
+];
+const FLOATING_BAR_SPACE = 104;   // فضای خالی پایین صفحه تا زیر نوار شناور نرود
+
+// یک آیتم ناوبری؛ آیتم فعال مثل یک حباب شیشه‌ای کمی بالا می‌آید
+function GlassNavItem({ label, icon, active, horizontal, onClick }: { label: string; icon: ReactNode; active: boolean; horizontal?: boolean; onClick: () => void }) {
+  return (
+    <ButtonBase
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      sx={(theme) => {
+        const dark = theme.palette.mode === "dark";
+        return {
+          flex: horizontal ? "0 0 auto" : 1, minWidth: 0, px: horizontal ? 2 : 0.5, py: 1,
+          flexDirection: horizontal ? "row" : "column", gap: horizontal ? 1 : 0.25, borderRadius: "20px",
+          fontSize: horizontal ? 13 : 11, fontWeight: active ? 800 : 600, whiteSpace: "nowrap",
+          color: active ? theme.palette.primary.main : theme.palette.text.secondary,
+          background: active ? alpha(theme.palette.primary.main, dark ? 0.26 : 0.16) : "transparent",
+          boxShadow: active ? `inset 0 1px 0 rgba(255,255,255,${dark ? 0.2 : 0.85}), 0 6px 16px ${alpha(theme.palette.primary.main, 0.28)}` : "none",
+          transform: !horizontal && active ? "translateY(-3px)" : "none",
+          transition: "all .28s cubic-bezier(.3,1.4,.5,1)",
+        };
+      }}
+    >
+      {icon}
+      <span>{label}</span>
+    </ButtonBase>
+  );
+}
 
 export default function AdminPage() {
-  const [tab, setTab] = useState(0);
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
+  // بخش فعلی در آدرس (?s=users) می‌ماند؛ با رفرش یا برگشت از دیالوگ‌ها گم نمی‌شود
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  const activeSection = ADMIN_SECTIONS.find((sectionItem) => sectionItem.key === searchParams.get("s")) ?? ADMIN_SECTIONS[0];
+  const goToSection = (sectionKey: string) => setSearchParams({ s: sectionKey }, { replace: true });
 
   return (
-    <Container maxWidth="lg" sx={{ py: 3 }}>
-      <Typography variant="h5" gutterBottom>پنل ادمین</Typography>
-      <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
-        <Tab label="کاربران" />
-        <Tab label="روم‌ها" />
-        <Tab label="واکنش‌ها" />
-        <Tab label="کامنت ربات‌ها" />
-      </Tabs>
-      {tab === 0 && <UsersGrid />}
-      {tab === 1 && <RoomsGrid />}
-      {tab === 2 && <ReactionsAdminTab />}
-      {tab === 3 && <BotCommentsAdminTab />}
-    </Container>
-  );
-}
+    // isolation: پس‌زمینه‌ی fixed با zIndex منفی داخل همین صفحه می‌ماند و زیر محتوا قرار می‌گیرد
+    <Box sx={(currentTheme) => ({ position: "relative", isolation: "isolate", minHeight: "100%", ...glassScopeSx(currentTheme) })}>
+      <GlassBackdrop />
+      <Container maxWidth="md" sx={{ py: 2, pb: isDesktop ? 3 : `${FLOATING_BAR_SPACE}px` }}>
+        <Box sx={{ mb: 1.5, px: 0.5 }}>
+          <Typography variant="h6" fontWeight={800}>پنل ادمین</Typography>
+          <Typography variant="caption" color="text.secondary">{activeSection.label}</Typography>
+        </Box>
 
-function buildQueryString(filters: any, extra?: Record<string, string>) {
-  const params = new URLSearchParams({
-    page: String(filters.page || 1),
-    size: String(filters.size || 10),
-    ...(filters.sortBy && { sortBy: filters.sortBy }),
-    ...(filters.sortDir && { sortDir: filters.sortDir }),
-    ...extra,
-  });
-  return params.toString();
-}
+        {isDesktop && (
+          <Box sx={(currentTheme) => ({ ...glassSurfaceSx(currentTheme), borderRadius: "26px", p: 0.75, mb: 2, display: "flex", gap: 0.5, overflowX: "auto" })}>
+            {ADMIN_SECTIONS.map((sectionItem) => (
+              <GlassNavItem key={sectionItem.key} horizontal label={sectionItem.label} icon={sectionItem.icon} active={sectionItem.key === activeSection.key} onClick={() => goToSection(sectionItem.key)} />
+            ))}
+          </Box>
+        )}
 
-function UsersGrid() {
-  const Auth = useAuth();
-  const queryClient = useQueryClient();
-  const [filters, setFilters] = useState<any>(PAGINATION_DEFAULT_VALUE);
-  const [editUser, setEditUser] = useState<any>(null);
-  const [telegramSearch, setTelegramSearch] = useState("");
-  const [appliedTelegramSearch, setAppliedTelegramSearch] = useState("");
+        {activeSection.render()}
+      </Container>
 
-  const queryString = buildQueryString(
-    filters,
-    appliedTelegramSearch ? { telegram_id: appliedTelegramSearch } : undefined
-  );
-
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ["admin/users", filters, appliedTelegramSearch],
-    queryFn: () => Auth?.getRequest({ queryKey: `admin/users?${queryString}` }),
-  });
-
-  const { mutate: updateUser } = useMutation({
-    mutationFn: Auth?.serverCall,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin/users"] });
-      setEditUser(null);
-    },
-  });
-
-  const { mutate: deleteUser } = useMutation({
-    mutationFn: Auth?.serverCall,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin/users"] }),
-  });
-
-  const { mutate: sendTestReminder } = useMutation({
-    mutationFn: Auth?.serverCall,
-    onSuccess: () => alert("پیام ارسال شد"),
-    onError: (err: any) => alert("خطا: " + JSON.stringify(err?.data || err)),
-  });
-
-  const columns: GridColDef[] = [
-    {
-      field: "photo_url",
-      headerName: "عکس",
-      width: 70,
-      sortable: false,
-      renderCell: (params) => (
-        <Avatar src={params.value || undefined} sx={{ width: 32, height: 32 }}>
-          {params.row.first_name?.[0]}
-        </Avatar>
-      ),
-    },
-    { field: "id", headerName: "id", width: 70 },
-    { field: "telegram_id", headerName: "Telegram ID", width: 140 },
-    { field: "first_name", headerName: "نام", width: 130 },
-    { field: "last_name", headerName: "نام خانوادگی", width: 130 },
-    { field: "username", headerName: "یوزرنیم", width: 130 },
-    { field: "role", headerName: "نقش", width: 100 },
-    { field: "active_room_id", headerName: "روم فعال", width: 160 },
-    {
-      field: "actions",
-      headerName: "عملیات",
-      width: 140,
-      sortable: false,
-      renderCell: (params) => (
+      {!isDesktop && (
         <>
-          <IconButton size="small" onClick={() => setEditUser(params.row)}>
-            <EditIcon fontSize="small" />
-          </IconButton>
-          <IconButton
-            size="small"
-            color="primary"
-            onClick={() =>
-              sendTestReminder({ entity: `admin/test-reminder/${params.row.id}`, method: "post" } as any)
-            }
+          <Box
+            component="nav"
+            sx={(currentTheme) => ({
+              ...glassSurfaceSx(currentTheme), borderRadius: "30px", p: 0.75, display: "flex", gap: 0.25,
+              position: "fixed", insetInline: 12, bottom: "calc(12px + env(safe-area-inset-bottom))", zIndex: currentTheme.zIndex.appBar,
+            })}
           >
-            <Send fontSize="small" />
-          </IconButton>
-          <IconButton
-            size="small"
-            color="error"
-            onClick={() => {
-              if (window.confirm(`حذف کاربر ${params.row.first_name}؟`)) {
-                deleteUser({ entity: `admin/users/${params.row.id}`, method: "delete" } as any);
-              }
-            }}
+            {ADMIN_SECTIONS.filter((sectionItem) => sectionItem.inBottomBar).map((sectionItem) => (
+              <GlassNavItem key={sectionItem.key} label={sectionItem.label} icon={sectionItem.icon} active={sectionItem.key === activeSection.key} onClick={() => goToSection(sectionItem.key)} />
+            ))}
+            <GlassNavItem label="بیشتر" icon={<MoreHorizRounded />} active={!activeSection.inBottomBar} onClick={() => setMoreOpen(true)} />
+          </Box>
+
+          <Drawer
+            anchor="bottom" open={moreOpen} onClose={() => setMoreOpen(false)} {...glassOverlayProps}
+            PaperProps={{ sx: (currentTheme: any) => glassPaperSx(currentTheme, { borderRadius: "28px 28px 0 0", pb: "env(safe-area-inset-bottom)" }) }}
           >
-            <DeleteIcon fontSize="small" />
-          </IconButton>
+            <List>
+              {ADMIN_SECTIONS.filter((sectionItem) => !sectionItem.inBottomBar).map((sectionItem) => (
+                <ListItemButton key={sectionItem.key} selected={sectionItem.key === activeSection.key} onClick={() => { goToSection(sectionItem.key); setMoreOpen(false); }}>
+                  <ListItemIcon>{sectionItem.icon}</ListItemIcon>
+                  <ListItemText primary={sectionItem.label} />
+                </ListItemButton>
+              ))}
+            </List>
+          </Drawer>
         </>
-      ),
-    },
-  ];
-
-  return (
-    <>
-      {/* چون DevTools در دسترس نیست، وضعیت واقعی رو همینجا نشون می‌دیم */}
-      <Alert severity={isError ? "error" : "info"} sx={{ mb: 2, direction: "ltr", textAlign: "left" }}>
-        url=admin/users?{queryString} | loading={String(isLoading)} | error=
-        {isError ? JSON.stringify((error as any)?.data || (error as any)?.message || error) : "none"} | rows=
-        {data?.users?.length ?? "undefined"} | total={data?.totalElements ?? "undefined"}
-      </Alert>
-
-      <TextField
-        size="small"
-        label="سرچ بر اساس Telegram ID"
-        value={telegramSearch}
-        onChange={(e) => setTelegramSearch(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            setAppliedTelegramSearch(telegramSearch);
-            setFilters((f: any) => ({ ...f, page: 1 }));
-          }
-        }}
-        sx={{ mb: 2, width: 250 }}
-      />
-
-      <TavanaDataGrid
-        rows={data?.users || []}
-        columns={columns}
-        loading={isLoading}
-        setFilters={setFilters}
-        filters={filters}
-        rowCount={data?.totalElements || 0}
-        autoHeight
-        getRowId={(row: any) => row.id}
-      />
-
-      <Dialog open={!!editUser} onClose={() => setEditUser(null)}>
-        <DialogTitle>ویرایش کاربر {editUser?.id}</DialogTitle>
-        <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 300, mt: 1 }}>
-          <TextField
-            label="نام" value={editUser?.first_name || ""}
-            onChange={(e) => setEditUser({ ...editUser, first_name: e.target.value })}
-          />
-          <TextField
-            label="نام خانوادگی" value={editUser?.last_name || ""}
-            onChange={(e) => setEditUser({ ...editUser, last_name: e.target.value })}
-          />
-          <Select
-            value={editUser?.role || "player"}
-            onChange={(e) => setEditUser({ ...editUser, role: e.target.value })}
-          >
-            <MenuItem value="player">player</MenuItem>
-            <MenuItem value="admin">admin</MenuItem>
-          </Select>
-          <TextField
-            label="active_room_id (خالی برای پاک کردن)"
-            value={editUser?.active_room_id || ""}
-            onChange={(e) => setEditUser({ ...editUser, active_room_id: e.target.value || null })}
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setEditUser(null)}>انصراف</Button>
-          <Button
-            variant="contained"
-            onClick={() =>
-              updateUser({
-                entity: `admin/users/${editUser.id}`,
-                method: "patch",
-                data: {
-                  first_name: editUser.first_name,
-                  last_name: editUser.last_name,
-                  role: editUser.role,
-                  active_room_id: editUser.active_room_id,
-                },
-              } as any)
-            }
-          >
-            ذخیره
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </>
-  );
-}
-
-function RoomsGrid() {
-  const Auth = useAuth();
-  const queryClient = useQueryClient();
-  const [filters, setFilters] = useState<any>(PAGINATION_DEFAULT_VALUE);
-  const [editRoom, setEditRoom] = useState<any>(null);
-
-  const queryString = buildQueryString(filters);
-
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ["admin/rooms", filters],
-    queryFn: () => Auth?.getRequest({ queryKey: `admin/rooms?${queryString}` }),
-  });
-
-  const { mutate: updateRoom } = useMutation({
-    mutationFn: Auth?.serverCall,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin/rooms"] });
-      setEditRoom(null);
-    },
-  });
-
-  const { mutate: deleteRoom } = useMutation({
-    mutationFn: Auth?.serverCall,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin/rooms"] }),
-  });
-
-  const columns: GridColDef[] = [
-    { field: "id", headerName: "id", width: 220 },
-    { field: "name", headerName: "نام", width: 150 },
-    { field: "status", headerName: "وضعیت", width: 100 },
-    { field: "created_by", headerName: "سازنده", width: 100 },
-    {
-      field: "actions",
-      headerName: "عملیات",
-      width: 100,
-      sortable: false,
-      renderCell: (params) => (
-        <>
-          <IconButton size="small" onClick={() => setEditRoom(params.row)}>
-            <EditIcon fontSize="small" />
-          </IconButton>
-          <IconButton
-            size="small"
-            color="error"
-            onClick={() => {
-              if (window.confirm(`حذف روم ${params.row.name}؟`)) {
-                deleteRoom({ entity: `admin/rooms/${params.row.id}`, method: "delete" } as any);
-              }
-            }}
-          >
-            <DeleteIcon fontSize="small" />
-          </IconButton>
-        </>
-      ),
-    },
-  ];
-
-  return (
-    <>
-      <Alert severity={isError ? "error" : "info"} sx={{ mb: 2, direction: "ltr", textAlign: "left" }}>
-        loading={String(isLoading)} | error={isError ? JSON.stringify((error as any)?.data || error) : "none"} |
-        rows={data?.rooms?.length ?? "undefined"} | total={data?.totalElements ?? "undefined"}
-      </Alert>
-
-      <TavanaDataGrid
-        rows={data?.rooms || []}
-        columns={columns}
-        loading={isLoading}
-        setFilters={setFilters}
-        filters={filters}
-        rowCount={data?.totalElements || 0}
-        autoHeight
-        getRowId={(row: any) => row.id}
-      />
-
-      <Dialog open={!!editRoom} onClose={() => setEditRoom(null)}>
-        <DialogTitle>ویرایش روم</DialogTitle>
-        <DialogContent sx={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 300, mt: 1 }}>
-          <TextField
-            label="نام" value={editRoom?.name || ""}
-            onChange={(e) => setEditRoom({ ...editRoom, name: e.target.value })}
-          />
-          <Select
-            value={editRoom?.status || "waiting"}
-            onChange={(e) => setEditRoom({ ...editRoom, status: e.target.value })}
-          >
-            <MenuItem value="waiting">waiting</MenuItem>
-            <MenuItem value="playing">playing</MenuItem>
-            <MenuItem value="closed">closed</MenuItem>
-          </Select>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setEditRoom(null)}>انصراف</Button>
-          <Button
-            variant="contained"
-            onClick={() =>
-              updateRoom({
-                entity: `admin/rooms/${editRoom.id}`,
-                method: "patch",
-                data: { name: editRoom.name, status: editRoom.status },
-              } as any)
-            }
-          >
-            ذخیره
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </>
+      )}
+    </Box>
   );
 }
