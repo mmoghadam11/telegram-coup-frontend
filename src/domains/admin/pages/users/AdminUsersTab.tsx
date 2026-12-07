@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  Avatar, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Drawer, InputAdornment,
+  Avatar, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, InputAdornment,
   LinearProgress, MenuItem, Select, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography,
   useMediaQuery, useTheme,
 } from "@mui/material";
@@ -12,7 +12,7 @@ import SendRounded from "@mui/icons-material/SendRounded";
 import { useSnackbar } from "hooks/useSnackbar";   // ← با مسیر import در AdminPage قدیمی‌ات یکی کن
 import { ADMIN_QUERY_PREFIX, useAdminGet, useAdminMutation } from "../../api/adminApi";
 import { MonitorUserDetail, MonitorUserRow, MonitorUsersResponse } from "../../api/adminMonitorTypes";
-import { GlassPanel, glassOverlayProps, glassPaperSx } from "../../glass/adminGlass";
+import { GlassBottomSheet, GlassPanel, glassOverlayProps, glassPaperSx } from "../../glass/adminGlass";
 import {
   AdminConfirmDialog, BluffTurnBars, formatDateTimeFa, formatNumberFa, formatRelativeFa, HourlyBarChart, SectionTitle,
 } from "../../widgets/adminWidgets";
@@ -128,15 +128,8 @@ export default function AdminUsersTab() {
         <Button fullWidth sx={{ mt: 1.5 }} onClick={() => setPageSize((currentSize) => currentSize + PAGE_SIZE_STEP)}>نمایش بیشتر</Button>
       )}
 
-      {/* برگه‌ی جزئیات کاربر */}
-      <Drawer
-        anchor="bottom" open={!!selectedUser} onClose={() => setSelectedUser(null)} {...glassOverlayProps}
-        PaperProps={{
-          sx: (currentTheme: any) => glassPaperSx(currentTheme, {
-            borderRadius: "28px 28px 0 0", maxHeight: "88dvh", p: 2, pb: "calc(16px + env(safe-area-inset-bottom))",
-          }),
-        }}
-      >
+      {/* برگه‌ی جزئیات کاربر: از پایین باز می‌شود و بالاتر از هدر برنامه می‌نشیند */}
+      <GlassBottomSheet open={!!selectedUser} onClose={() => setSelectedUser(null)}>
         {selectedUser && (
           <Box>
             <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1 }}>
@@ -182,7 +175,7 @@ export default function AdminUsersTab() {
             </Stack>
           </Box>
         )}
-      </Drawer>
+      </GlassBottomSheet>
 
       {/* ویرایش: روی موبایل تمام‌صفحه */}
       <Dialog

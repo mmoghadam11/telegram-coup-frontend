@@ -1,7 +1,7 @@
 import { ReactNode, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  alpha, Box, ButtonBase, Container, Drawer, List, ListItemButton, ListItemIcon, ListItemText, Typography,
+  alpha, Box, ButtonBase, Container, List, ListItemButton, ListItemIcon, ListItemText, Typography,
   useMediaQuery, useTheme,
 } from "@mui/material";
 import DashboardRounded from "@mui/icons-material/DashboardRounded";
@@ -17,7 +17,7 @@ import AdminRoomsTab from "./pages/rooms/AdminRoomsTab";
 import AdminServerTab from "./pages/server/AdminServerTab";
 import ReactionsAdminTab from "./pages/ReactionsAdminTab";
 import BotCommentsAdminTab from "./pages/bot/BotCommentsAdminTab";
-import { GlassBackdrop, glassOverlayProps, glassPaperSx, glassScopeSx, glassSurfaceSx } from "./glass/adminGlass";
+import { GlassBackdrop, GlassBottomSheet, glassScopeSx, glassSurfaceSx } from "./glass/adminGlass";
 import AdminDashboardTab from "./dashboard/AdminDashboardTab";
 
 interface AdminSection {
@@ -110,10 +110,7 @@ export default function AdminPage() {
             <GlassNavItem label="بیشتر" icon={<MoreHorizRounded />} active={!activeSection.inBottomBar} onClick={() => setMoreOpen(true)} />
           </Box>
 
-          <Drawer
-            anchor="bottom" open={moreOpen} onClose={() => setMoreOpen(false)} {...glassOverlayProps}
-            PaperProps={{ sx: (currentTheme: any) => glassPaperSx(currentTheme, { borderRadius: "28px 28px 0 0", pb: "env(safe-area-inset-bottom)" }) }}
-          >
+          <GlassBottomSheet open={moreOpen} onClose={() => setMoreOpen(false)} disablePadding>
             <List>
               {ADMIN_SECTIONS.filter((sectionItem) => !sectionItem.inBottomBar).map((sectionItem) => (
                 <ListItemButton key={sectionItem.key} selected={sectionItem.key === activeSection.key} onClick={() => { goToSection(sectionItem.key); setMoreOpen(false); }}>
@@ -122,7 +119,7 @@ export default function AdminPage() {
                 </ListItemButton>
               ))}
             </List>
-          </Drawer>
+          </GlassBottomSheet>
         </>
       )}
     </Box>
