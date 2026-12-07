@@ -1,5 +1,6 @@
-import { ReactNode, useState } from "react";
-import { alpha, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from "@mui/material";
+import { ReactNode } from "react";
+import { alpha, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography, useTheme } from "@mui/material";
+import { BarChart } from "@mui/x-charts/BarChart";
 import { GlassPanel, glassOverlayProps, glassPaperSx } from "../glass/adminGlass";
 
 export const formatNumberFa = (value: number | null | undefined, fractionDigits = 0) =>
@@ -70,45 +71,59 @@ export function AdminConfirmDialog({ open, title, message, confirmLabel = "حذ�
   );
 }
 
-// نمودار میله‌ای ۲۴ ساعته؛ لمس هر میله مقدارش را نشان می‌دهد. جهت زمان چپ‌به‌راست است
+// ───────── نمودار میله‌ای ۲۴ ساعته (با @mui/x-charts) ─────────
+// امضای props همان قبلی است (values / labelOf / unitLabel)، پس تب داشبورد و جزئیات کاربر تغییری نمی‌خواهند
+const HOURLY_CHART_HEIGHT = 170;
+const HOURS_PER_DAY = 24;
+const HOUR_LABEL_STEP = 6;   // روی محور هر ۶ ساعت یک برچسب
+
 export function HourlyBarChart({ values, labelOf, unitLabel }: { values: number[]; labelOf: (index: number) => string; unitLabel: string }) {
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const theme = useTheme();
   const peakValue = Math.max(0, ...values);
   const peakIndex = values.indexOf(peakValue);
-  const caption = selectedIndex != null
-    ? `ساعت ${labelOf(selectedIndex)} · ${formatNumberFa(values[selectedIndex])} ${unitLabel}`
-    : peakValue > 0 ? `اوج: ساعت ${labelOf(peakIndex)} · ${formatNumberFa(peakValue)} ${unitLabel}` : "در این بازه داده‌ای نیست";
+  const hourIndexes = Array.from({ length: HOURS_PER_DAY }, (_, hourIndex) => hourIndex);
+  const caption = peakValue > 0
+    ? `اوج: ساعت ${labelOf(peakIndex)} · ${formatNumberFa(peakValue)} ${unitLabel}`
+    : "در این بازه داده‌ای نیست";
+
   return (
     <Box>
       <Typography variant="caption" color="text.secondary" sx={{ display: "block", minHeight: 22 }}>{caption}</Typography>
-      <Box dir="ltr" sx={{ display: "flex", alignItems: "flex-end", gap: "3px", height: 96 }}>
-        {values.map((value, index) => (
-          <Box
-            key={index}
-            onClick={() => setSelectedIndex(index === selectedIndex ? null : index)}
-            sx={(theme) => ({
-              flex: 1, borderRadius: "6px 6px 2px 2px", cursor: "pointer",
-              height: `${value > 0 ? Math.max((value / Math.max(peakValue, 1)) * 100, 8) : 3}%`,
-              background: value > 0
-                ? `linear-gradient(180deg, ${theme.palette.primary.light}, ${theme.palette.primary.main})`
-                : theme.palette.action.disabledBackground,
-              boxShadow: value > 0 ? `0 0 12px ${alpha(theme.palette.primary.main, 0.45)}, inset 0 1px 0 rgba(255,255,255,.5)` : "none",
-              opacity: selectedIndex == null || selectedIndex === index ? 1 : 0.4,
-              transition: "height .3s ease, opacity .15s",
-            })}
-          />
-        ))}
-      </Box>
-      <Box dir="ltr" sx={{ display: "flex", justifyContent: "space-between", mt: 0.5 }}>
-        {[0, 6, 12, 18, 23].map((labelIndex) => (
-          <Typography key={labelIndex} variant="caption" color="text.disabled" sx={{ fontSize: 10 }}>{labelOf(labelIndex)}</Typography>
-        ))}
+      {/* dir="ltr": زمان چپ‌به‌راست می‌ماند حتی داخل صفحه‌ی راست‌به‌چپ */}
+      <Box dir="ltr" sx={{ width: "100%" }}>
+        <BarChart
+          height={HOURLY_CHART_HEIGHT}
+          margin={{ top: 10, bottom: 24, left: 8, right: 8 }}
+          xAxis={[{
+            scaleType: "band",
+            data: hourIndexes,
+            valueFormatter: (hourIndex: number) => labelOf(hourIndex),
+            tickLabelInterval: (_hourIndex: number, position: number) => position % HOUR_LABEL_STEP === 0 || position === HOURS_PER_DAY - 1,
+          }]}
+          series={[{
+            data: values,
+            label: unitLabel,
+            color: theme.palette.primary.main,
+            valueFormatter: (value: number | null) => formatNumberFa(value),
+          }]}
+          leftAxis={null}
+          bottomAxis={{ disableTicks: true }}
+          grid={{ horizontal: true }}
+          slotProps={{ legend: { hidden: true } }}
+          sx={{
+            // خطوط راهنما و محور کم‌رنگ تا روی شیشه شلوغ نشود
+            "& .MuiChartsGrid-line": { stroke: alpha(theme.palette.text.primary, 0.1) },
+            "& .MuiChartsAxis-line": { stroke: alpha(theme.palette.text.primary, 0.25) },
+            "& .MuiChartsAxis-tickLabel": { fill: theme.palette.text.secondary, fontSize: 10 },
+          }}
+        />
       </Box>
     </Box>
   );
 }
 
 // نرخ بلوف در هر «دور»: ارتفاع میله = بلوف ÷ ادعا؛ زیرش «بلوف/ادعا»
+// (عمداً با Box می‌ماند: فقط ۵ ستون است و کنار هر ستون متن سفارشی دارد)
 export function BluffTurnBars({ claims, bluffs, compact }: { claims: number[]; bluffs: number[]; compact?: boolean }) {
   const barHeight = compact ? 30 : 64;
   return (
