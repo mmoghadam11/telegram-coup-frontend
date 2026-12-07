@@ -103,7 +103,8 @@ export function HourlyBarChart({ values, labelOf, unitLabel }: { values: number[
           series={[{
             data: values,
             label: unitLabel,
-            color: theme.palette.primary.main,
+            // color: theme.palette.primary.main,
+            color: `linear-gradient(180deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
             valueFormatter: (value: number | null) => formatNumberFa(value),
           }]}
           leftAxis={null}
