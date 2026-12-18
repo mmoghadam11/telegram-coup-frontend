@@ -10,14 +10,18 @@ const RING = 170;
 const RADIUS = 64;
 const RING_CARD_WIDTH = 26;
 const RING_CARD_HEIGHT = 36;
-const RING_AVATAR_SIZE = 52;
 // حلقه نسبت به ضلع خودش (واحد cqmin) مقیاس می‌گیرد؛ نسبت‌ها از اندازه‌های اصلی بالا می‌آیند
 const RADIUS_PERCENT = (RADIUS / RING) * 100;
 const RING_CARD_WIDTH_PERCENT = (RING_CARD_WIDTH / RING) * 100;
 const RING_CARD_HEIGHT_PERCENT = (RING_CARD_HEIGHT / RING) * 100;
-const RING_AVATAR_PERCENT = (RING_AVATAR_SIZE / RING) * 100;
-const LONE_AVATAR_PERCENT = 56;   // وقتی کارتی دور آواتار نیست، آواتار بزرگ‌تر است
+// آواتار وسط حلقه‌ی کارت‌ها: با حلقه کوچک و بزرگ می‌شود ولی سقف دارد تا زیادی درشت نشود
+const RING_AVATAR_FLUID_SIZE = "clamp(28px, 22cqmin, 40px)";
+const RING_AVATAR_FALLBACK_SIZE = 36;
+// وقتی کارتی دور آواتار نیست: آواتار و جعبه‌اش اندازه‌ی ثابت و ظریف دارند
+const LONE_AVATAR_SIZE = 44;
+const LONE_BOX_SIZE = 76;
 // مرورگری که واحد container را نشناسد: حلقه‌ی کوچک با اندازه‌ی ثابت
+const FALLBACK_RING_BOX_SIZE = 112;
 const FALLBACK_RADIUS = 38;
 const FALLBACK_CARD_SIZE = { width: 18, height: 26 };
 
@@ -61,7 +65,7 @@ const backStyle = {
   boxShadow: "0 2px 5px rgba(0,0,0,.5)",
 };
 
-// size: اندازه‌ی ثابت (px)؛ fluidSize: اندازه‌ی روان (مثلاً "30cqmin") که فقط با پشتیبانی از واحد container اعمال می‌شود
+// size: اندازه‌ی ثابت (px)؛ fluidSize: اندازه‌ی روان (مثلاً "clamp(28px, 22cqmin, 40px)") که فقط با پشتیبانی از واحد container اعمال می‌شود
 function AvatarRing({ src, name, size, fluidSize, color }: { src?: string | null; name: string; size: number; fluidSize?: string; color?: string | null }) {
   return (
     <Box sx={{ p: "3px", borderRadius: "50%", background: color ?? "linear-gradient(135deg,#fff6b0,#e0a52f,#fff6b0)", display: "inline-flex" }}>
@@ -106,15 +110,22 @@ export default function WaitingForPlayerPanel({ gameState, myUserId, animated }:
 
   // حالت انیمیشنی: کل اسلات اکشن را پر می‌کند (ارتفاعش از بیرون تعیین می‌شود)
   const cardCount = status?.cardCount ?? 0;
-  const fallbackBoxSize = cardCount > 0 ? 112 : 72;
 
-  const ringBoxSx = {
-    position: "relative",
-    flexShrink: 0,
-    width: fallbackBoxSize,
-    height: fallbackBoxSize,
-    [CONTAINER_UNITS_SUPPORT_QUERY]: { width: "auto", height: "100%", maxHeight: RING, aspectRatio: "1 / 1", containerType: "size" },
-  } as const;
+  // حلقه‌ی کارت‌ها: با ارتفاع اسلات بزرگ می‌شود (تا سقف RING). بدون کارت: جعبه‌ی کوچک ثابت
+  const ringBoxSx = cardCount > 0
+    ? ({
+        position: "relative",
+        flexShrink: 0,
+        width: FALLBACK_RING_BOX_SIZE,
+        height: FALLBACK_RING_BOX_SIZE,
+        [CONTAINER_UNITS_SUPPORT_QUERY]: { width: "auto", height: "100%", maxHeight: RING, aspectRatio: "1 / 1", containerType: "size" },
+      } as const)
+    : ({
+        position: "relative",
+        flexShrink: 0,
+        width: LONE_BOX_SIZE,
+        height: LONE_BOX_SIZE,
+      } as const);
 
   return (
     <Paper
@@ -154,13 +165,13 @@ export default function WaitingForPlayerPanel({ gameState, myUserId, animated }:
                   })}
                 </motion.div>
                 <Box sx={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)" }}>
-                  <AvatarRing src={target.photoUrl} name={target.name} size={36} fluidSize={`${RING_AVATAR_PERCENT}cqmin`} color={target.color} />
+                  <AvatarRing src={target.photoUrl} name={target.name} size={RING_AVATAR_FALLBACK_SIZE} fluidSize={RING_AVATAR_FLUID_SIZE} color={target.color} />
                 </Box>
               </>
             ) : (
               <Box sx={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)" }}>
                 <motion.div animate={{ scale: [1, 1.08, 1] }} transition={{ duration: 1.4, repeat: Infinity }}>
-                  <AvatarRing src={target.photoUrl} name={target.name} size={52} fluidSize={`${LONE_AVATAR_PERCENT}cqmin`} color={target.color} />
+                  <AvatarRing src={target.photoUrl} name={target.name} size={LONE_AVATAR_SIZE} color={target.color} />
                 </motion.div>
               </Box>
             )}

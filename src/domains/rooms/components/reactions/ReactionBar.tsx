@@ -6,6 +6,7 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import { useAuth } from 'hooks/useAuth'
 import type { ReactionPreferences } from 'hooks/useReactionPreferences'
 import type { PlayerReactionsResponse } from 'domains/reactions/reactionTypes'
+import { FLOATING_BUTTON_EDGE_GAP, floatingButtonsPositionSx } from '../../constants/roomLayoutConfig'
 
 const SEND_COOLDOWN_MS = 2600   // کمی بیشتر از فاصله‌ی ۲٫۵ ثانیه‌ی سرور
 const REACTION_Z_INDEX = 9000   // بالاتر از دیالوگ‌های MUI (۱۳۰۰) و overlayهای سفارشی
@@ -56,7 +57,8 @@ export default function ReactionBar({ onSend, preferences, onPreferencesChange }
   // portal: مستقیم در body، تا بالاتر از هر دیالوگی بماند
   return createPortal(
     <ClickAwayListener onClickAway={closePopup}>
-      <Box sx={{ position: 'fixed', bottom: 16, insetInlineStart: 16, zIndex: REACTION_Z_INDEX }}>
+      {/* جای دکمه از roomLayoutConfig می‌آید (هماهنگ با نوار پایین صفحه‌ی بازی) */}
+      <Box sx={{ ...floatingButtonsPositionSx, insetInlineStart: FLOATING_BUTTON_EDGE_GAP, zIndex: REACTION_Z_INDEX }}>
         {open && (
           <Paper elevation={6} sx={{ position: 'absolute', bottom: 56, insetInlineStart: 0, p: 1.5, width: 256, borderRadius: 3 }}>
             {!pickedItem ? (

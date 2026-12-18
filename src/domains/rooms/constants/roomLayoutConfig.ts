@@ -39,21 +39,37 @@ export const FLOATING_BUTTON_EDGE_GAP = 16;    // فاصله از لبه‌ی ک
 export const FLOATING_BUTTON_SPACING = 10;     // فاصله‌ی دو دکمه از هم
 const FLOATING_BUTTON_BOTTOM_GAP_PX = { normal: 16, compact: 8, tiny: 4 };
 
+// فاصله‌ی پایین دکمه‌ها تا لبه‌ی صفحه (فاصله‌ی تنظیمی + فضای امن)
 const floatingButtonBottom = (gapPx: number) => `calc(${gapPx}px + ${SAFE_AREA_BOTTOM})`;
+// ارتفاع کل نوار پایین: نوار دکمه‌ها (۴۰px) + فاصله‌ی پایین‌شان
 const bottomStripHeight = (gapPx: number) => `calc(${FLOATING_BUTTON_SIZE + gapPx}px + ${SAFE_AREA_BOTTOM})`;
 
 // جای دکمه‌های شناور: هر دو دکمه از همین استفاده می‌کنند
+// display:flex لازم است: Fab به‌صورت inline-flex روی «خط پایه» می‌نشیند و چون داخل یکی ایموجی متنی و داخل
+// دیگری تصویر است، خط پایه‌شان فرق دارد و روی بعضی گوشی‌ها (مثل آیفون) چند پیکسل ناهم‌تراز می‌شدند
 export const floatingButtonsPositionSx = {
   position: "fixed",
+  display: "flex",
+  alignItems: "flex-end",
+  lineHeight: 0,
   bottom: floatingButtonBottom(FLOATING_BUTTON_BOTTOM_GAP_PX.normal),
   [COMPACT_SCREEN_QUERY]: { bottom: floatingButtonBottom(FLOATING_BUTTON_BOTTOM_GAP_PX.compact) },
   [TINY_SCREEN_QUERY]: { bottom: floatingButtonBottom(FLOATING_BUTTON_BOTTOM_GAP_PX.tiny) },
 } as const;
 
-// نوار پایین صفحه: دقیقاً به اندازه‌ی ناحیه‌ای که دکمه‌های شناور اشغال می‌کنند (پس هیچ‌وقت از هم جدا نمی‌شوند)
+// نوار پایین صفحه: ارتفاعش دقیقاً به اندازه‌ی ناحیه‌ای است که دکمه‌های شناور اشغال می‌کنند.
+// padding-bottom (فاصله + فضای امن) باعث می‌شود «ناحیه‌ی محتوا» همان نوار ۴۰pxی دکمه‌ها باشد؛
+// پس متن وسطش (کارت در دسته) دقیقاً هم‌تراز مرکز دکمه‌ها می‌افتد
 export const bottomStripSx = {
+  boxSizing: "border-box",
   height: bottomStripHeight(FLOATING_BUTTON_BOTTOM_GAP_PX.normal),
-  pb: SAFE_AREA_BOTTOM,
-  [COMPACT_SCREEN_QUERY]: { height: bottomStripHeight(FLOATING_BUTTON_BOTTOM_GAP_PX.compact) },
-  [TINY_SCREEN_QUERY]: { height: bottomStripHeight(FLOATING_BUTTON_BOTTOM_GAP_PX.tiny) },
+  pb: floatingButtonBottom(FLOATING_BUTTON_BOTTOM_GAP_PX.normal),
+  [COMPACT_SCREEN_QUERY]: {
+    height: bottomStripHeight(FLOATING_BUTTON_BOTTOM_GAP_PX.compact),
+    pb: floatingButtonBottom(FLOATING_BUTTON_BOTTOM_GAP_PX.compact),
+  },
+  [TINY_SCREEN_QUERY]: {
+    height: bottomStripHeight(FLOATING_BUTTON_BOTTOM_GAP_PX.tiny),
+    pb: floatingButtonBottom(FLOATING_BUTTON_BOTTOM_GAP_PX.tiny),
+  },
 } as const;
