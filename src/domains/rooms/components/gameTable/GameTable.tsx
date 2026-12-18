@@ -1,6 +1,8 @@
 import React, { ReactNode } from "react";
-import { Box, Typography, useTheme } from "@mui/material";
+import { Box, Typography, useMediaQuery, useTheme } from "@mui/material";
 import PlayerSeat, { GameTablePlayer } from "./PlayerSeat";
+import { CONTAINER_UNITS_SUPPORT_QUERY, TABLE_FALLBACK_VIEWPORT_PERCENT } from "domains/rooms/constants/roomLayoutConfig";
+
 
 interface GameTableProps {
   players: GameTablePlayer[];
@@ -35,6 +37,8 @@ function getTableRadiusPercent(playerCount: number): number {
 export default function GameTable({ players, myUserId, currentTurnPlayerId, overlay }: GameTableProps) {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
+  const isSmallUp = useMediaQuery(theme.breakpoints.up("sm"));
+  const isMediumUp = useMediaQuery(theme.breakpoints.up("md"));
   // const CARD_DECK_IMAGE = "/assets/images/cards/minimal/card-deck.svg";
   const CARD_DECK_IMAGE = "/assets/images/cards/minimal/card-deck.webp";
 
@@ -52,6 +56,10 @@ export default function GameTable({ players, myUserId, currentTurnPlayerId, over
 
   const tableRadiusPercent = getTableRadiusPercent(playerCount);
   const seatRadiusPercent = tableRadiusPercent / 2 - SEAT_OFFSET_FROM_TABLE;
+
+  // نسبت عرض به ارتفاع میز (همان قانون قبلی): موبایل ۲ نفره پهن‌تر، تبلت کمی بلندتر، دسکتاپ مربع
+  const tableAspectRatioValue = isMediumUp ? 1 : isSmallUp ? 4 / 4.4 : playerCount === 2 ? 6 / 5 : 1;
+  const tableAspectRatioText = isMediumUp ? "1 / 1" : isSmallUp ? "4 / 4.4" : playerCount === 2 ? "6 / 5" : "1 / 1";
 
   const getSeatPosition = (index: number) => {
     // خودمان همیشه پایین میز
@@ -123,15 +131,19 @@ export default function GameTable({ players, myUserId, currentTurnPlayerId, over
     <Box
       sx={{
         position: "relative",
-        width: "100%",
+        // عرض: بزرگ‌ترین اندازه‌ای که در ظرف میز (Room) جا می‌شود (هم از نظر عرض، هم ارتفاع).
+        // مرورگری که واحد container را نشناسد، همان قانون قبلی (نسبت به ارتفاع صفحه) را دارد
+        width: `min(100%, ${TABLE_FALLBACK_VIEWPORT_PERCENT}dvh)`,
+        [CONTAINER_UNITS_SUPPORT_QUERY]: { width: `min(100cqw, calc(100cqh * ${tableAspectRatioValue}))` },
+        // خود میز هم «ظرف» است: صندلی‌ها و کارت‌ها با عرض آن بزرگ و کوچک می‌شوند (واحد cqw)
+        containerType: "inline-size",
         // maxWidth: 760,
         mx: "auto",
-        py: 2,
-        mb: 2,
+        // فاصله‌ی بالا و پایین (py و mb قبلی) را حالا چیدمان صفحه تعیین می‌کند
         boxSizing: "border-box",
         // موبایل: باکس بلندتر از عریض (فضای عمودی بیشتر برای بازیکن بالا/پایین)
         // دسکتاپ: نزدیک مربع، چون عرض کافیه
-        aspectRatio: { xs: playerCount === 2 ? "6 / 5" : "1/1", sm: "4 / 4.4", md: "1 / 1" },
+        aspectRatio: tableAspectRatioText,
         overflow: "visible",
         borderRadius: 4,
         background: isDark
@@ -154,6 +166,8 @@ export default function GameTable({ players, myUserId, currentTurnPlayerId, over
             ? `radial-gradient(circle, #7a3f1d 0%, #552813 40%, #35170c 70%, #1b0b05 100%)`
             : `radial-gradient(circle, #c98a4c 0%, #ad6935 40%, #86451f 70%, #5d2e16 100%)`,
           border: isDark ? "12px solid #241108" : "12px solid #6f391c",
+          // ضخامت لبه‌ی میز هم با اندازه‌ی میز کوچک می‌شود
+          [CONTAINER_UNITS_SUPPORT_QUERY]: { borderWidth: "clamp(6px, 3.4cqw, 12px)" },
           boxShadow: isDark
             ? `inset 0 0 0 3px rgba(255,200,120,.12), inset 0 0 55px rgba(0,0,0,.75), 0 25px 55px rgba(0,0,0,.75)`
             : `inset 0 0 0 3px rgba(255,220,170,.28), inset 0 0 55px rgba(80,30,0,.25), 0 25px 55px rgba(60,30,0,.35)`,
@@ -220,6 +234,8 @@ export default function GameTable({ players, myUserId, currentTurnPlayerId, over
             transform: "translate(50%, -50%)",
             //   width: 34,
             height: { xs: 44, sm: 56 },
+            // دسته‌ی کارت هم با اندازه‌ی میز کوچک می‌شود
+            [CONTAINER_UNITS_SUPPORT_QUERY]: { height: "clamp(30px, 12.5cqw, 56px)" },
             //   aspectRatio:"3/4",
             objectFit: "cover",
             // borderRadius: 0.7,

@@ -3,9 +3,13 @@ import { createPortal } from 'react-dom'
 import { Box, ClickAwayListener, Fab, Paper, Typography } from '@mui/material'
 import { useAssets } from 'context/AssetPreloadContext'
 import { CARD_BACK_PATH, cardImagePath, SkinSelection } from 'shared/cardSkins'
+import {
+  FLOATING_BUTTON_EDGE_GAP, FLOATING_BUTTON_SIZE, FLOATING_BUTTON_SPACING, floatingButtonsPositionSx,
+} from '../../constants/roomLayoutConfig'
 
 const PANEL_Z_INDEX = 9000   // هم‌سطح ReactionBar
-const FAB_OFFSET_START = 66  // ۱۶ (حاشیه) + ۴۰ (اندازه‌ی Fab کامنت) + ۱۰ (فاصله)
+// کنار دکمه‌ی کامنت: حاشیه + اندازه‌ی Fab کامنت + فاصله (همه از roomLayoutConfig)
+const FAB_OFFSET_START = FLOATING_BUTTON_EDGE_GAP + FLOATING_BUTTON_SIZE + FLOATING_BUTTON_SPACING
 
 interface MyCardsFloatingPanelProps {
   roles?: string[]
@@ -21,7 +25,7 @@ export default function MyCardsFloatingPanel({ roles, revealed, skins, roleLabel
 
   return createPortal(
     <ClickAwayListener onClickAway={() => setOpen(false)}>
-      <Box sx={{ position: 'fixed', bottom: 16, insetInlineStart: FAB_OFFSET_START, zIndex: PANEL_Z_INDEX }}>
+      <Box sx={{ ...floatingButtonsPositionSx, insetInlineStart: FAB_OFFSET_START, zIndex: PANEL_Z_INDEX }}>
         {open && (
           <Paper elevation={6} sx={{ position: 'absolute', bottom: 56, insetInlineStart: 0, p: 1.5, borderRadius: 3 }}>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>کارت‌های شما</Typography>

@@ -15,11 +15,13 @@ export interface ActionCardData {
 interface Props extends ActionCardData {
   onClick: (action: string) => void;
   skins?: SkinSelection;
+  /** true: ارتفاع کارت از والد می‌آید و عرض از نسبت کارت (برای اسلات اکشن بازی) */
+  fillHeight?: boolean;
 }
 // ابعاد تصاویر کارت‌ها: ۸۳۲×۱۲۴۸ (نسبت ۲ به ۳)
 export const ACTION_CARD_ASPECT_RATIO = "832 / 1248";
 
-export default function ActionCard({ action, image, title, description, disabled, onClick , skins}: Props) {
+export default function ActionCard({ action, image, title, description, disabled, onClick , skins, fillHeight }: Props) {
    const { src } = useAssets();
   const role = ACTION_ROLE[action];
   // اگر اکشن نقش دارد، تصویر از اسکین کاربر؛ وگرنه همان تصویر ثابت
@@ -27,11 +29,12 @@ export default function ActionCard({ action, image, title, description, disabled
   return (
     <Card
       sx={{
-        flex: "0 0 50%",
+        flex: fillHeight ? "0 0 auto" : "0 0 50%",
         borderRadius: "10px",
         position: "relative",
         aspectRatio: ACTION_CARD_ASPECT_RATIO,
-        width: "100%",
+        width: fillHeight ? "auto" : "100%",
+        height: fillHeight ? "100%" : undefined,
         cursor: disabled ? "default" : "pointer",
         // opacity: disabled ? 0.45 : 1,
         // transition: "transform 0.15s",
@@ -53,8 +56,11 @@ export default function ActionCard({ action, image, title, description, disabled
           bottom: 0,
           left: 0,
           right: 0,
-          height: 64,
-          p: 1,
+          // کارت‌های کوچک: نوار متن بیشتر از ۴۶٪ کارت را نمی‌پوشاند
+          height: fillHeight ? "auto" : 64,
+          maxHeight: fillHeight ? "46%" : undefined,
+          overflow: fillHeight ? "hidden" : undefined,
+          p: fillHeight ? 0.5 : 1,
           backgroundColor: "rgba(0, 0, 0, 0.6)",
           color: "white",
           zIndex: 3,
