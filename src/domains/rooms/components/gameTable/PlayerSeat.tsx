@@ -48,15 +48,15 @@ const FLUID_CARD_WIDTH = "clamp(17px, 6.9cqw, 30px)";
 const FLUID_NAME_FONT = "clamp(8px, 2.6cqw, 11px)";
 
 // ظاهر کارت کوچک کنار هر بازیکن (کارت رو‌شده یا پشت کارت)؛ overlapIndex: ترتیب کارت در ردیف، برای هم‌پوشانی
-const cardThumbSx = (overlapIndex: number): SxProps<Theme> => ({
-  width: { xs: 24, sm: 30 },
+export const cardThumbSx = (overlapIndex: number, fixedWidth?: number): SxProps<Theme> => ({
+  width: fixedWidth ?? { xs: 24, sm: 30 },
   objectFit: "cover",
   borderRadius: "4px",
   border: "1px solid rgba(255,255,255,.5)",
   boxShadow: "0 2px 5px rgba(0,0,0,.5)",
   ml: overlapIndex === 0 ? 0 : -0.8,
   zIndex: overlapIndex,
-  [CONTAINER_UNITS_SUPPORT_QUERY]: { width: FLUID_CARD_WIDTH },
+  ...(fixedWidth === undefined && { [CONTAINER_UNITS_SUPPORT_QUERY]: { width: FLUID_CARD_WIDTH } }),
 });
 
 function AvatarBubble({
@@ -147,7 +147,13 @@ function AvatarBubble({
   );
 }
 
-function CoinsAndCards({ player }: { player: GameTablePlayer }) {
+export function CoinsAndCards({
+  player,
+  cardWidth,
+}: {
+  player: Pick<GameTablePlayer, "id" | "coins" | "roleCount" | "revealedRoles" | "skins">;
+  cardWidth?: number;   // عرض ثابت کارت‌ها (px)؛ ندهی، روان با میز است
+}) {
   const { src } = useAssets();
   // if (player.coins <= 0 && player.revealedRoles.length === 0 && player.roleCount === 0) return null;
   return (
@@ -165,7 +171,7 @@ function CoinsAndCards({ player }: { player: GameTablePlayer }) {
                 // src={src(image)}
                 src={src(cardImagePath(role, player.skins))}
                 alt={role}
-                sx={cardThumbSx(index)}
+                sx={cardThumbSx(index, cardWidth)}
               />
             );
           })}
@@ -179,7 +185,7 @@ function CoinsAndCards({ player }: { player: GameTablePlayer }) {
                 component="img"
                 src={src(CARD_BACK_PATH)} // استفاده از src برای پری‌لود
                 alt="card-back"
-                sx={cardThumbSx(overallIndex)}
+                sx={cardThumbSx(overallIndex, cardWidth)}
               />
             );
           })}
