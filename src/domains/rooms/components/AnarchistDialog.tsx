@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Typography, Stack,
-  Stepper, Step, StepLabel, Box, Button, Select, MenuItem,
+  Stepper, Step, StepLabel, Box, Button,
 } from "@mui/material";
+import TargetPlayerPicker, { TargetPickerPlayer } from "./TargetPlayerPicker";
 
-interface Player {
-  id: string;
-  name: string;
+interface Player extends TargetPickerPlayer {
+  isAlive?: boolean;
 }
 
 interface AnarchistPendingState {
@@ -46,9 +46,12 @@ export default function AnarchistDialog({
   const isCurrentTarget = anarchist.currentTargetId === myUserId;
   const alreadyRespondedToBlock = !!anarchist?.blockChallengeResponses?.[myUserId];
 
+  // بازیکن‌های حذف‌شده هدف مجاز نیستند (isAlive اگر در داده نباشد، فیلتری اعمال نمی‌شود)
   const eligibleForPass = players.filter(
-    (p) => p.id !== anarchist.originalAttackerId && !anarchist.chain.includes(p.id)
+    (p) => p.id !== anarchist.originalAttackerId && !anarchist.chain.includes(p.id) && p.isAlive !== false
   );
+  // اگر انتخاب قبلی دیگر در لیست مجاز نیست (مثلاً دور بعد)، خالی حساب می‌شود
+  const selectedPassTarget = eligibleForPass.some((p) => p.id === passTarget) ? passTarget : "";
 
   return (
     <Dialog open={open} disableEscapeKeyDown maxWidth="sm" fullWidth>
@@ -98,11 +101,12 @@ export default function AnarchistDialog({
                 بلاک شما تایید شد. می‌تونید کارت رو pass بدید یا حمله رو کامل خنثی کنید.
               </Typography>
               {eligibleForPass.length > 0 && (
-                <Select size="small" value={passTarget} onChange={(e) => setPassTarget(e.target.value)}>
-                  {eligibleForPass.map((p) => (
-                    <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>
-                  ))}
-                </Select>
+                // انتخاب هدفِ pass: کارت آواتار به‌جای Select
+                <TargetPlayerPicker
+                  players={eligibleForPass}
+                  selectedId={selectedPassTarget}
+                  onSelect={setPassTarget}
+                />
               )}
               {eligibleForPass.length === 0 && (
                 <Typography variant="caption" color="text.secondary">
@@ -138,7 +142,7 @@ export default function AnarchistDialog({
             خنثی می‌کنم
           </Button>
           {eligibleForPass.length > 0 && (
-            <Button variant="outlined" disabled={!passTarget} onClick={() => onPass(passTarget)}>
+            <Button variant="outlined" disabled={!selectedPassTarget} onClick={() => onPass(selectedPassTarget)}>
               تایید pass
             </Button>
           )}

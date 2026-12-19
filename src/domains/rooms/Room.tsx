@@ -1,39 +1,28 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  Box, Container, Typography, TextField, Button,
-  Stack, List, ListItem, ListItemText, CircularProgress, Dialog,
-  DialogTitle, DialogContent, DialogActions, MenuItem, Select,
-  ListItemButton,
-  Grid,
+  Box, Container, Typography, Button,
+  Stack, CircularProgress, Dialog,
+  DialogTitle, DialogContent, DialogActions, MenuItem, 
   Menu,
 } from "@mui/material";
 import { useReducedMotion } from "motion/react";
 import { useAuth } from "hooks/useAuth";
 import { useRoomSocket } from "hooks/useRoomSocket";
-import { BugReport, CheckCircle, RestartAlt } from "@mui/icons-material";
+import { BugReport, RestartAlt } from "@mui/icons-material";
 import ExchangeDialog from "./components/ExchangeDialog";
 import ContessaDialog from "./components/ContessaDialog";
 import DebugPanel from "./components/DebugPanel";
-import GameOverDialog from "./components/GameOverDialog";
-import RestartVoteDialog from "./components/RestartVoteDialog";
 import BlockClaimDialog from "./components/proving/BlockClaimDialog";
 import ProveCardDialog from "./components/proving/ProveCardDialog";
-import ProveResultDialog from "./components/proving/ProveResultDialog";
 import { useCardPreload } from "hooks/useCardPreload";
 import ConfirmBox from "components/confirmBox/ConfirmBox";
 import AnarchistDialog from "./components/AnarchistDialog";
 import { useSnackbar } from "hooks/useSnackbar";
-import ActionCarousel from "components/cards/ActionCarousel";
-import { ACTION_CARD_DATA } from "shared/constants/actionCards";
 import GameTable from "./components/gameTable/GameTable";
-import ActionButton from "./components/ActionButton";
 import MatchmakingLobbyView from "./components/MatchmakingLobbyView";
-import HandResultOverlay from "./components/HandResultOverlay";
 import { MAX_PLAYERS_PER_ROOM, MIN_PLAYERS_TO_START } from "./constants/matchmaking";
-import CoupCardItem from "./components/CoupCardItem";
 import EliminationAnnouncement from "./components/EliminationAnnouncement";
-import RevealResultDialog from "./components/RevealResultDialog";
 import GameOverPannel from "./components/GameOverPannel";
 import ShowcaseDialog from "./components/ShowcaseDialog";
 import ReplacementDialog from "./components/ReplacementDialog";
@@ -46,7 +35,6 @@ import WaitingRoomPanel from "./components/WaitingRoomPanel";
 import { useAssets } from "context/AssetPreloadContext";
 import { selectedImagePaths } from "shared/cardSkins";
 import DuelDialog from "./components/DuelDialog";
-import PhaseTimer from "./components/animation/PhaseTimer";
 import { useReactionPreferences } from "hooks/useReactionPreferences";
 import ReactionLayer from "./components/reactions/ReactionLayer";
 import ReactionBar from "./components/reactions/ReactionBar";
@@ -57,6 +45,7 @@ import TurnActionPanel from "./components/TurnActionPanel";
 import RoomHeaderBar from "./components/RoomHeaderBar";
 import PendingResponsePanel from "./components/PendingResponsePanel";
 import { actionSlotHeightSx, bottomStripSx, TABLE_BOTTOM_CLEARANCE_PX } from "./constants/roomLayoutConfig";
+import TargetPlayerPicker from "./components/TargetPlayerPicker";
 
 
 
@@ -698,14 +687,16 @@ export default function Room() {
       )}
 
       {/* دیالوگ انتخاب هدف برای اکشن‌هایی که نیاز به هدف دارن */}
-      <Dialog open={!!targetDialogAction} onClose={() => setTargetDialogAction(null)}>
+            {/* دیالوگ انتخاب هدف برای اکشن‌هایی که نیاز به هدف دارن */}
+      <Dialog open={!!targetDialogAction} onClose={() => setTargetDialogAction(null)} maxWidth="xs" fullWidth>
         <DialogTitle>انتخاب هدف</DialogTitle>
         <DialogContent>
-          <Select fullWidth value={selectedTarget} onChange={(changeEvent) => setSelectedTarget(changeEvent.target.value)}>
-            {otherAlivePlayers.map((playerItem) => (
-              <MenuItem key={playerItem.id} value={playerItem.id}>{playerItem.name}</MenuItem>
-            ))}
-          </Select>
+          {/* کارت آواتارِ بازیکن‌های زنده؛ بازیکن‌های gameState مستقیم پاس داده می‌شوند (photoUrl، color، coins، roleCount) */}
+          <TargetPlayerPicker
+            players={otherAlivePlayers}
+            selectedId={selectedTarget}
+            onSelect={setSelectedTarget}
+          />
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setTargetDialogAction(null)}>انصراف</Button>
@@ -713,21 +704,6 @@ export default function Room() {
         </DialogActions>
       </Dialog>
 
-      {/* دیالوگ کور کردن کارت — وقتی نوبت خود شخصه که یه کارت رو ببازه */}
-      {/* <Dialog open={revealPending?.playerId === myUserId} disableEscapeKeyDown>
-        <DialogTitle>باید یه کارت خود را فدا کنید</DialogTitle>
-        <DialogContent>
-          <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
-            {privateState?.yourRoles.map((role, i) =>
-              !privateState.yourRevealed[i] ? (
-                <Button key={i} variant="outlined" onClick={() => revealCard(i)}>
-                  {ROLE_LABELS_FA[role]}
-                </Button>
-              ) : null
-            )}
-          </Stack>
-        </DialogContent>
-      </Dialog> */}
       {revealPending && (
         <EliminationAnnouncement
           playerId={revealPending.playerId}
