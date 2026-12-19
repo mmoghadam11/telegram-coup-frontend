@@ -34,7 +34,7 @@ export default function PendingResponsePanel({
   let actionButtons: React.ReactNode = null;
 
   const buttonSx = fillSlot
-    ? { flex: 1, minHeight: 40, whiteSpace: "nowrap", px: 0.5, [COMPACT_SCREEN_QUERY]: { minHeight: 36 } }
+    ? { flex: 1, minHeight: 30, whiteSpace: "nowrap", px: 0.5, [COMPACT_SCREEN_QUERY]: { minHeight: 36 } }
     : undefined;
   const buttonSize = fillSlot ? "medium" : "small";
 

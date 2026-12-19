@@ -34,7 +34,7 @@ export default function CoinStack({ count }: CoinStackProps) {
       >
         <Box
           component="img"
-          src="/assets/images/cards/coin.png"
+          src="/assets/images/cards/coin.webp"
           alt="coin"
           sx={{
             width: 24,
